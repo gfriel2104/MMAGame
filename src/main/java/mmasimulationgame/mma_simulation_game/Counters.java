@@ -1,0 +1,98 @@
+package mmasimulationgame.mma_simulation_game;
+
+import static mmasimulationgame.mma_simulation_game.Main.output;
+
+public class Counters {
+    static void attemptCounter(Fighter counterAttacker, Fighter originalAttacker) throws
+            InterruptedException {
+        int relevantSkill = RandomNumber.randomInt(100) < counterAttacker.punchTendency ? counterAttacker.punchSkill : counterAttacker.kickSkill;
+        double chance = (counterAttacker.speed + relevantSkill) / 300.0;
+        if (Math.random() < chance) {
+            boolean isPunch = RandomNumber.randomInt(100) <= counterAttacker.punchTendency;
+            boolean targetHead = true;
+            boolean isLegKick = false;
+
+            if (isPunch) targetHead = RandomNumber.randomInt(100) <= counterAttacker.headPunchTendency;
+            else {
+                boolean highKick = RandomNumber.randomInt(100) <= counterAttacker.highKickTendency;
+                if (!highKick) {
+                    targetHead = false;
+                    isLegKick = RandomNumber.randomInt(100) > counterAttacker.bodyKickTendency;
+                }
+            }
+
+            performCounter(counterAttacker, originalAttacker, isPunch, targetHead, isLegKick);
+        }
+    }
+
+    private static void performCounter(Fighter attacker, Fighter defender, boolean isPunch, boolean targetHead,
+                                       boolean isLegKick) throws InterruptedException {
+        double staminaModifier = 1.0;
+        if (attacker.stamina < attacker.cardio / 4) staminaModifier = 0.85;
+        int attackSkill = (int) (isPunch ? attacker.punchSkill * staminaModifier : attacker.kickSkill * staminaModifier);
+        int basePower = (int) ((attacker.strength) * staminaModifier + attackSkill);
+        int damage = (int) (basePower * (0.2 + RandomNumber.randomInt(20) / 100.0) * 1.2); // COUNTER BONUS
+        boolean fightEnding = false;
+        defender.health -= damage;
+        if (!targetHead && isPunch) defender.bodyHealth -= damage;
+        if (!targetHead && !isPunch) {
+            if (isLegKick) defender.legHealth -= damage;
+            else defender.bodyHealth -= damage;
+        }
+
+        String flavour = isPunch
+                ? (targetHead ? "COUNTER STRIKE heavy head punch" : "COUNTER STRIKE body punch")
+                : (targetHead ? "COUNTER STRIKE head kick" : isLegKick ? "COUNTER STRIKE leg kick" : "COUNTER STRIKE body kick");
+
+        Stamina.reduceStamina(attacker, 7, "for the landing a counter");
+        Stamina.reduceStamina(defender, 6 + (targetHead ? 0 : 3), "from being being hit by a counter");
+
+        output.accept(attacker.name + " " + flavour + " for " + damage + " damage!");
+
+        // --- CUT MECHANIC ---
+        if (targetHead) {
+            if (!defender.isCut) {
+                int cutDamage = damage / 25;
+                defender.lacerationResistance -= cutDamage;
+                if (defender.lacerationResistance < 0) defender.lacerationResistance = 0;
+
+                int cutRoll = RandomNumber.randomInt(100);
+                if (cutRoll > defender.lacerationResistance) {
+                    defender.isCut = true;
+                    output.accept(defender.name + " has been CUT!");
+                }
+            } else {
+                int cutDamage = damage / 10;
+                defender.cuts -= cutDamage;
+                if (defender.cuts < 0) defender.cuts = 0;
+
+                // <<< FIX: stoppage ONLY when cuts are actually reduced >>>
+                if (defender.cuts <= 0) {
+                    output.accept(defender.name + " is bleeding badly!");
+                    output.accept(attacker.name + " wins by Doctor's Stoppage! ===");
+                    throw new Main.FightStoppedException();
+                }
+            }
+        }
+
+        if (defender.health <= 0 || defender.bodyHealth <= 0 || defender.legHealth <= 0 || defender.cuts <= 0) {
+            fightEnding = true;
+        }
+
+        if (fightEnding) {
+            String fightEndingMessage = "";
+            if (isPunch && targetHead)
+                fightEndingMessage = new Messages.FightEndingHeadPunch().getRandomMessage();
+            else if (isPunch && !targetHead)
+                fightEndingMessage = new Messages.FightEndingBodyPunch().getRandomMessage();
+            else if (!isPunch && targetHead)
+                fightEndingMessage = new Messages.FightEndingHeadKick().getRandomMessage();
+            else if (!isPunch && !targetHead && !isLegKick)
+                fightEndingMessage = new Messages.FightEndingBodyKick().getRandomMessage();
+            else if (!isPunch && isLegKick)
+                fightEndingMessage = new Messages.FightEndingLegKick().getRandomMessage();
+
+            output.accept(attacker.name + " " + fightEndingMessage);
+        }
+    }
+}

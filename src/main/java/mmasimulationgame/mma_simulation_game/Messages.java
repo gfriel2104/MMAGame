@@ -1,6 +1,26 @@
 package mmasimulationgame.mma_simulation_game;
 
+import static mmasimulationgame.mma_simulation_game.Main.output;
+
 public class Messages {
+    public static void StartTurnMessages (Fighter fighterA, Fighter fighterB) {
+        Messages.ExhaustedMessages exhaustedMessages = new Messages.ExhaustedMessages();
+        Messages.GenericMessages genericMessages = new Messages.GenericMessages();
+
+        if (RandomNumber.randomInt(100) > 20) return; // 20% chance
+        Fighter f = RandomNumber.randomInt(100) <= 50 ? fighterA : fighterB;
+        boolean exhausted = f.stamina < f.cardio / 4 && RandomNumber.randomInt(100) <= 20;
+        String message = exhausted ? exhaustedMessages.getRandomMessage()
+                : genericMessages.getRandomMessage();
+        output.accept(f.name + message);
+    }
+
+
+    static class GenericMessages { String[] messages = {"looks focused!"}; String getRandomMessage(){ return messages[RandomNumber.randomInt(messages.length)-1]; } }
+
+    static class ExhaustedMessages { String[] messages = {"looks gassed!"}; String getRandomMessage(){ return messages[RandomNumber.randomInt(messages.length)-1]; } }
+
+
     static class RockedMessages { String[] messages = {"is still rocked!"}; String getRandomMessage(){ return messages[RandomNumber.randomInt(messages.length)-1]; } }
     static class RecoveredMessages { String[] messages = {"is no longer rocked!"}; String getRandomMessage(){ return messages[RandomNumber.randomInt(messages.length)-1]; } }
 

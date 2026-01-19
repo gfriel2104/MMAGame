@@ -11,17 +11,17 @@ public class FightController {
     @FXML
     private TextArea fightText;
 
-    private Main.Fighter fighterA, fighterB;
+    private Fighter fighterA, fighterB;
 
     @FXML
     public void initialize() {
         // Create fighters dynamically here
-        fighterA = new Main.Fighter("Jon Jones", 50, 50, 50, 50, 50,
+        fighterA = new Fighter("Jon Jones", 50, 50, 50, 50, 50,
                 1000, 500, 500, 500,
                 50, 50, 80,
                 50, 50, 50, 50, 0);
 
-        fighterB = new Main.Fighter("Anderson Silva", 50, 50, 50, 50, 50,
+        fighterB = new Fighter("Anderson Silva", 50, 50, 50, 50, 50,
                 1000, 500, 500, 500,
                 50, 50, 80,
                 50, 50, 50, 50, 50);
