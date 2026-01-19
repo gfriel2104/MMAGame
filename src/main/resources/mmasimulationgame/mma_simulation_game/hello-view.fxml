@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<?import javafx.scene.control.TextArea?>
+<HBox spacing="40.0"
+      alignment="CENTER"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="mmasimulationgame.mma_simulation_game.FightController">
+
+    <padding>
+        <Insets top="20.0" right="20.0" bottom="20.0" left="20.0"/>
+    </padding>
+
+    <!-- LEFT: Fighter A -->
+    <VBox alignment="CENTER">
+        <Label fx:id="fighterAName" />
+        <Label fx:id="fighterAHealth" text="Fighter A health"/>
+        <Label fx:id="fighterABodyHealth" text="Fighter A body health"/>
+        <Label fx:id="fighterALegHealth" text="Fighter A leg health"/>
+        <Label fx:id="fighterAStamina" text="Fighter A stamina"/>
+        <Label fx:id="fighterACuts" text="Fighter A cuts"/>
+    </VBox>
+
+    <!-- CENTER: Fight controls -->
+    <VBox alignment="CENTER" spacing="20.0">
+        <Label fx:id="Round" text="Round"/>
+        <Label fx:id="Time" text="Time"/>
+        <TextArea fx:id="fightText"/>
+        <Button text="FIGHT!" onAction="#onFightButtonClick"/>
+    </VBox>
+
+    <!-- RIGHT: Fighter B -->
+    <VBox alignment="CENTER">
+        <Label fx:id="fighterBName" text="Fighter B name"/>
+        <Label fx:id="fighterBHealth" text="Fighter B health"/>
+        <Label fx:id="fighterBBodyHealth" text="Fighter B body health"/>
+        <Label fx:id="fighterBLegHealth" text="Fighter B leg health"/>
+        <Label fx:id="fighterBStamina" text="Fighter B stamina"/>
+        <Label fx:id="fighterBCuts" text="Fighter B cuts"/>
+    </VBox>
+
+</HBox>
