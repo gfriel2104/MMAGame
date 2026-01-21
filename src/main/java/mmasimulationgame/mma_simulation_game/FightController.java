@@ -16,15 +16,27 @@ public class FightController {
     @FXML
     public void initialize() {
         // Create fighters dynamically here
-        fighterA = new Fighter("Jon Jones", 50, 50, 50, 50, 50,
-                1000, 500, 500, 500,
-                50, 50, 80,
-                50, 50, 50, 50, 0);
+        fighterA = new Fighter(
+                "Oscillator A",
 
-        fighterB = new Fighter("Anderson Silva", 50, 50, 50, 50, 50,
-                1000, 500, 500, 500,
-                50, 50, 80,
-                50, 50, 50, 50, 50);
+                20, 20, 80, 80, 40,
+                500,250,250,
+                500, 60,  70, 100,
+                10, 10,10,10,
+                55,85,0
+        );
+
+
+        fighterB = new Fighter(
+                "Oscillator B",
+                80, 60, 70, 40, 80,
+                500,250,250,
+                500, 58,  72, 100,
+                70, 60,15,40,
+                70,0,0
+        );
+
+
 
         // Update labels immediately
         fighterAName.setText(fighterA.name);
@@ -56,7 +68,4 @@ public class FightController {
         fightThread.setDaemon(true);
         fightThread.start();
     }
-
-
-
 }

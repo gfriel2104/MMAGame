@@ -6,9 +6,9 @@ import static mmasimulationgame.mma_simulation_game.Main.output;
 
 public class Fighter {
     String name;
-    int punchSkill, kickSkill, speed, strength;
+    int punchSkill, kickSkill, clinchSkill, grapplingSkill;
     int health, bodyHealth, legHealth;
-    int defense, cardio, stamina;
+    int defense, cardio, stamina, speed, strength;
     int rockedTurns = 0;
 
     int punchTendency;
@@ -16,24 +16,32 @@ public class Fighter {
     int highKickTendency;
     int bodyKickTendency;
     int aggressionTendency;
+    int wrestleTendency;
 
     int maxHealth, maxBodyHealth, maxLegHealth, maxStamina;
 
-    // --- CUT MECHANIC ---
-    int lacerationResistance = 10;
-    boolean isCut = false;
-    int cuts = 1;
+    double controlTime;
 
-    Fighter(String name, int punchSkill, int kickSkill, int speed, int strength, int cardio,
-            int health, int bodyHealth, int legHealth, int stamina,
-            int defense, int punchSkill2, int kickSkill2,
+    // --- CUT MECHANIC ---
+    int lacerationResistance = 70;
+    boolean isCut = false;
+    int cuts = 100;
+
+    Fighter(String name,
+            int punchSkill, int kickSkill, int clinchSkill, int grapplingSkill,
+            int defense,
+            int health, int bodyHealth, int legHealth,
+            int stamina, int speed, int strength, int cardio,
             int punchTendency, int headPunchTendency,
             int highKickTendency, int bodyKickTendency,
-            int aggressionTendency) {
+            int aggressionTendency,
+            int wrestleTendency,
+            double controlTime) {
 
         this.name = name;
-        this.punchSkill = punchSkill2;
-        this.kickSkill = kickSkill2;
+        this.punchSkill = punchSkill;
+        this.kickSkill = kickSkill;
+        this.clinchSkill = clinchSkill;
         this.speed = speed;
         this.strength = strength;
         this.health = health;
@@ -42,26 +50,29 @@ public class Fighter {
         this.defense = defense;
         this.cardio = cardio;
         this.stamina = stamina;
-
+        this.grapplingSkill = grapplingSkill;
         this.punchTendency = punchTendency;
         this.headPunchTendency = headPunchTendency;
         this.highKickTendency = highKickTendency;
         this.bodyKickTendency = bodyKickTendency;
         this.aggressionTendency = aggressionTendency;
+        this.wrestleTendency = wrestleTendency;
 
         this.maxHealth = health;
         this.maxBodyHealth = bodyHealth;
         this.maxLegHealth = legHealth;
         this.maxStamina = stamina;
+
+        this.controlTime = controlTime;
     }
 
     void recover() {
         Random rand = new Random();
 
-        int staminaRec = (int) ((maxStamina - stamina) * (0.15 + rand.nextDouble() * 0.1));
-        int healthRec = (int) ((maxHealth - health) * (0.03 + rand.nextDouble() * 0.02));
-        int bodyRec = (int) ((maxBodyHealth - bodyHealth) * (0.07 + rand.nextDouble() * 0.03));
-        int legRec = (int) ((maxLegHealth - legHealth) * (0.07 + rand.nextDouble() * 0.03));
+        int staminaRec = (int) ((maxStamina - stamina) * (0.05 + rand.nextDouble() * 0.07));
+        int healthRec = (int) ((maxHealth - health) * (0.01 + rand.nextDouble() * 0.01));
+        int bodyRec = (int) ((maxBodyHealth - bodyHealth) * (0.03 + rand.nextDouble() * 0.02));
+        int legRec = (int) ((maxLegHealth - legHealth) * (0.03 + rand.nextDouble() * 0.02));
 
         stamina += staminaRec;
         health += healthRec;
@@ -75,7 +86,7 @@ public class Fighter {
 
         // --- Recover some cuts if the fighter is cut ---
         if (isCut) {
-            int cutsRecovery = (int) ((100 - cuts) * (0.10 + rand.nextDouble() * 0.05)); // Recover 10-15% of missing cuts
+            int cutsRecovery = (int) ((100 - cuts) * (0.05 + rand.nextDouble() * 0.03));
             cuts += cutsRecovery;
             if (cuts > 100) cuts = 100;
         }

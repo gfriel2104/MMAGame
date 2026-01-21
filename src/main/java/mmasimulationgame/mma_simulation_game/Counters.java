@@ -5,23 +5,54 @@ import static mmasimulationgame.mma_simulation_game.Main.output;
 public class Counters {
     static void attemptCounter(Fighter counterAttacker, Fighter originalAttacker) throws
             InterruptedException {
-        int relevantSkill = RandomNumber.randomInt(100) < counterAttacker.punchTendency ? counterAttacker.punchSkill : counterAttacker.kickSkill;
-        double chance = (counterAttacker.speed + relevantSkill) / 300.0;
-        if (Math.random() < chance) {
-            boolean isPunch = RandomNumber.randomInt(100) <= counterAttacker.punchTendency;
-            boolean targetHead = true;
-            boolean isLegKick = false;
+        // Decide whether defender tries to clinch or strike
 
-            if (isPunch) targetHead = RandomNumber.randomInt(100) <= counterAttacker.headPunchTendency;
-            else {
-                boolean highKick = RandomNumber.randomInt(100) <= counterAttacker.highKickTendency;
-                if (!highKick) {
-                    targetHead = false;
-                    isLegKick = RandomNumber.randomInt(100) > counterAttacker.bodyKickTendency;
-                }
+        // Step 1: Determine if defender wants to stay in clinch
+        double relativeClinch = counterAttacker.clinchSkill - originalAttacker.clinchSkill;
+        double retentionChance = 50 + (relativeClinch * 0.5);
+        retentionChance = Math.max(10, Math.min(90, retentionChance));
+        retentionChance *= (0.9 + Math.random() * 0.2);
+        boolean wantsToClinch = RandomNumber.randomInt(100) <= retentionChance;
+
+        // Step 2: Combine desire with wrestler tendency
+        int counterRoll = RandomNumber.randomInt(100);
+        boolean tryClinch = wantsToClinch && counterRoll <= counterAttacker.wrestleTendency;
+
+
+        if (tryClinch) {
+            // Attempt clinch as a counter
+            double counterClinch = counterAttacker.clinchSkill * (0.6 + Math.random() * 0.8);
+            double originalClinch = originalAttacker.clinchSkill * (0.6 + Math.random() * 0.8);
+
+            if (counterClinch > originalClinch) {
+                TakeTurn.isClinch = true;
+                output.accept(counterAttacker.name + " successfully clinches " + originalAttacker.name + " as a counter!");
+                // Optional: reduce stamina for being in clinch if desired
+            } else {
+                int staminaLoss = Math.max(1, (int) (5 * (100.0 / counterAttacker.cardio)));
+                Stamina.reduceStamina(counterAttacker, staminaLoss, "for failed clinch counter");
+                output.accept(counterAttacker.name + " fails to clinch " + originalAttacker.name + " as a counter!");
             }
+        } else {
+            int relevantSkill = RandomNumber.randomInt(100) < counterAttacker.punchTendency ? counterAttacker.punchSkill : counterAttacker.kickSkill;
 
-            performCounter(counterAttacker, originalAttacker, isPunch, targetHead, isLegKick);
+            double chance = (counterAttacker.speed + relevantSkill) / 300.0;
+            if (Math.random() < chance) {
+                boolean isPunch = RandomNumber.randomInt(100) <= counterAttacker.punchTendency;
+                boolean targetHead = true;
+                boolean isLegKick = false;
+
+                if (isPunch) targetHead = RandomNumber.randomInt(100) <= counterAttacker.headPunchTendency;
+                else {
+                    boolean highKick = RandomNumber.randomInt(100) <= counterAttacker.highKickTendency;
+                    if (!highKick) {
+                        targetHead = false;
+                        isLegKick = RandomNumber.randomInt(100) > counterAttacker.bodyKickTendency;
+                    }
+                }
+
+                performCounter(counterAttacker, originalAttacker, isPunch, targetHead, isLegKick);
+            }
         }
     }
 
@@ -95,4 +126,48 @@ public class Counters {
             output.accept(attacker.name + " " + fightEndingMessage);
         }
     }
+    static boolean attemptClinchBreak(Fighter defender, Fighter attacker, ClinchPosition clinchPosition) {
+        double positionEscapeModifier;
+
+        switch (clinchPosition) {
+            case FIFTY_FIFTY:
+                positionEscapeModifier = 1.0;
+                break;
+            case UNDERHOOKS:
+                positionEscapeModifier = 0.7;
+                break;
+            case CAGE_CONTROL:
+                positionEscapeModifier = 0.45;
+                break;
+            case BACK_CONTROL:
+                positionEscapeModifier = 0.25;
+                break;
+            default:
+                positionEscapeModifier = 1.0;
+        }
+
+        // Step 1: Check if defender actually wants to break
+        double relativeClinch = defender.clinchSkill - attacker.clinchSkill;
+        double retentionChance = 50 + (relativeClinch * 0.5);
+        retentionChance = Math.max(10, Math.min(90, retentionChance));
+        retentionChance *= (0.9 + Math.random() * 0.2);
+        boolean defenderWantsToStay = RandomNumber.randomInt(100) <= retentionChance;
+
+        if (defenderWantsToStay) {
+            return false; // They prefer to stay, no break attempt
+        }
+
+        // Step 2: If they don’t want to stay, attempt to break based on power + variance
+        double defenderPower =
+                (defender.clinchSkill * 0.6 + defender.strength * 0.4)
+                        * positionEscapeModifier
+                        * (0.8 + Math.random() * 0.4);
+
+        double attackerControl =
+                (attacker.clinchSkill * 0.7 + attacker.strength * 0.3)
+                        * (0.8 + Math.random() * 0.4);
+
+        return defenderPower > attackerControl;
+    }
+
 }
