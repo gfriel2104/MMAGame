@@ -19,7 +19,7 @@ public class FightController {
         fighterA = new Fighter(
                 "Oscillator A",
 
-                20, 20, 80, 80, 40,
+                20, 20, 0, 80, 80, 20, 40,
                 500,250,250,
                 500, 60,  70, 100,
                 10, 10,10,10,
@@ -29,7 +29,7 @@ public class FightController {
 
         fighterB = new Fighter(
                 "Oscillator B",
-                80, 60, 70, 40, 80,
+                80, 60, 70, 40, 0, 100,80,
                 500,250,250,
                 500, 58,  72, 100,
                 70, 60,15,40,

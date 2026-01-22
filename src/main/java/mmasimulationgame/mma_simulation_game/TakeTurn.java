@@ -57,21 +57,95 @@ public class TakeTurn {
         if (!isClinch) {
             int wrestleRoll = RandomNumber.randomInt(100);
             if (wrestleRoll <= modifiedWrestleTendency) {
-                double attackerClinch = attacker.clinchSkill * (0.6 + Math.random() * 0.8);
-                double defenderClinch = defender.clinchSkill * (0.6 + Math.random() * 0.8);
+                // Determine stamina factor modifier
+                staminaFactor = 0.5 + (attacker.stamina / (double) attacker.cardio) * 0.5; // scales 0.5-1.0
 
-                if (attackerClinch > defenderClinch) {
-                    output.accept(attacker.name + " clinches " + defender.name + " successfully!");
-                    isClinch = true;
-                    clinchPosition = ClinchPosition.FIFTY_FIFTY;
-                    clinchController = null;
-                    return;
+                // Effective skill scores
+                double effectiveTakedown = attacker.takedownSkill * staminaFactor;
+                double effectiveClinch = attacker.clinchSkill * staminaFactor;
+
+                if (effectiveTakedown > effectiveClinch) {
+                    // --- TAKEDOWN ATTEMPT LOGIC ---
+
+                    // Attacker power: takedownSkill + strength, scaled by stamina
+                    double attackPower = (attacker.takedownSkill * 0.7 + attacker.strength * 0.3) * staminaFactor;
+                    attackPower *= 0.95 + Math.random() * 0.1; // add randomness
+
+                    // Defender block power: takedownDefSkill + strength, scaled by stamina
+                    double defenderStaminaFactor = Math.min(1.0, defender.stamina / (double) defender.cardio);
+                    double defensePower = (defender.takedownDefSkill * 0.6 + defender.strength * 0.4) * defenderStaminaFactor;
+                    defensePower *= 0.95 + Math.random() * 0.1;
+
+                    // Roll outcome
+                    double successChance = attackPower / (attackPower + defensePower);  // ratio 0-1
+                    if (RandomNumber.randomDouble() <= successChance) {
+                        // Successful takedown
+                        output.accept(attacker.name + " takes " + defender.name + " down successfully!");
+
+                        // Stamina reduction
+                        Stamina.reduceStamina(attacker, 10 + RandomNumber.randomInt(5), "for successful takedown");
+                        Stamina.reduceStamina(defender, 10 + RandomNumber.randomInt(5), "for being taken down");
+
+                        // Update fight state
+                        //isGround = true;
+                        //GroundPosition = GroundPosition.GUARD;
+                        //groundController = attacker;
+
+                        return;
+                    } else {
+                        output.accept(defender.name + " blocks the takedown attempt by " + attacker.name + "!");
+
+// Attempt to convert failed shot into clinch
+                        if (resolveFailedTakedownToClinch(attacker, defender)) {
+
+                            output.accept(attacker.name + " keeps hold and forces a clinch!");
+
+                            isClinch = true;
+                            clinchPosition = ClinchPosition.FIFTY_FIFTY;
+
+                            // Decide who controls the clinch
+                            double attackerControl =
+                                    attacker.clinchSkill * (0.8 + Math.random() * 0.4);
+                            double defenderControl =
+                                    defender.clinchSkill * (0.8 + Math.random() * 0.4);
+
+                            clinchController =
+                                    attackerControl > defenderControl ? attacker : defender;
+
+                            // Scramble stamina tax
+                            Stamina.reduceStamina(attacker, 6 + RandomNumber.randomInt(4), "for chaining into clinch");
+                            Stamina.reduceStamina(defender, 6 + RandomNumber.randomInt(4), "for defending takedown scramble");
+
+                            return;
+                        }
+
+                        // Otherwise: clean defense → counter window
+                        Counters.attemptTakedownCounter(defender, attacker);
+
+                        // Stamina reduction
+                        Stamina.reduceStamina(attacker, 15 + RandomNumber.randomInt(5), "for failed takedown");
+                        Stamina.reduceStamina(defender, 6 + RandomNumber.randomInt(4), "for defending takedown");
+
+                        return;
+                    }
                 } else {
-                    output.accept(attacker.name + " fails to clinch " + defender.name + "!");
-                    int staminaLoss = Math.max(1, (int) (5 * (100.0 / attacker.cardio)));
-                    Stamina.reduceStamina(attacker, staminaLoss, "for failed clinch");
-                    Counters.attemptCounter(defender, attacker);
-                    return;
+                    // Attempt clinch (existing logic)
+                    double attackerClinch = attacker.clinchSkill * (0.6 + Math.random() * 0.8);
+                    double defenderClinch = defender.clinchSkill * (0.6 + Math.random() * 0.8);
+
+                    if (attackerClinch > defenderClinch) {
+                        output.accept(attacker.name + " clinches " + defender.name + " successfully!");
+                        isClinch = true;
+                        clinchPosition = ClinchPosition.FIFTY_FIFTY;
+                        clinchController = null;
+                        return;
+                    } else {
+                        output.accept(attacker.name + " fails to clinch " + defender.name + "!");
+                        int staminaLoss = Math.max(1, (int) (5 * (100.0 / attacker.cardio)));
+                        Stamina.reduceStamina(attacker, staminaLoss, "for failed clinch");
+                        Counters.attemptCounter(defender, attacker);
+                        return;
+                    }
                 }
             }
 
@@ -244,7 +318,6 @@ public class TakeTurn {
             // Apply stamina drain (not an action)
             Stamina.reduceStamina(attacker, (int) (clinchStaminaLossAttacker * dominantReduction), "for controlling clinch");
             Stamina.reduceStamina(defender, (int) (clinchStaminaLossDefender * disadvantagedIncrease), "for being controlled in clinch");
-            Stamina.reduceStamina(defender, clinchStaminaLossDefender, "for being in clinch");
 
             // Positional penalty for disadvantaged fighter
             Fighter disadvantaged = (clinchController == attacker) ? defender :
@@ -526,12 +599,35 @@ public class TakeTurn {
                         }
 
                         endTurn = true; // positional work counts as action
-                    }
-                    else {
+                    } else {
                         output.accept(attacker.name + " stalls in the clinch.");
                     }
                 }
             }
         }
     }
+    private static boolean resolveFailedTakedownToClinch(Fighter attacker, Fighter defender) {
+
+        // Stamina factors (tired fighters struggle to scramble)
+        double atkStamina = attacker.stamina / (double) attacker.cardio;
+        double defStamina = defender.stamina / (double) defender.cardio;
+
+        // Attacker chaining ability
+        double attackerScore =
+                (attacker.takedownSkill * 0.6 + attacker.clinchSkill * 0.4)
+                        * (0.75 + atkStamina * 0.25)
+                        * (0.85 + Math.random() * 0.3);
+
+        // Defender sprawl / separation ability
+        double defenderScore =
+                (defender.takedownDefSkill * 0.6 + defender.clinchSkill * 0.4)
+                        * (0.75 + defStamina * 0.25)
+                        * (0.85 + Math.random() * 0.3);
+
+        // Success probability
+        double clinchChance = attackerScore / (attackerScore + defenderScore);
+
+        return RandomNumber.randomDouble() <= clinchChance;
+    }
+
 }

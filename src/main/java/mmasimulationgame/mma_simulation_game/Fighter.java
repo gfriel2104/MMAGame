@@ -6,7 +6,7 @@ import static mmasimulationgame.mma_simulation_game.Main.output;
 
 public class Fighter {
     String name;
-    int punchSkill, kickSkill, clinchSkill, grapplingSkill;
+    int punchSkill, kickSkill, clinchSkill, grapplingSkill, takedownSkill, takedownDefSkill;
     int health, bodyHealth, legHealth;
     int defense, cardio, stamina, speed, strength;
     int rockedTurns = 0;
@@ -17,7 +17,7 @@ public class Fighter {
     int bodyKickTendency;
     int aggressionTendency;
     int wrestleTendency;
-
+    int getTakedownDefSkill;
     int maxHealth, maxBodyHealth, maxLegHealth, maxStamina;
 
     double controlTime;
@@ -28,7 +28,7 @@ public class Fighter {
     int cuts = 100;
 
     Fighter(String name,
-            int punchSkill, int kickSkill, int clinchSkill, int grapplingSkill,
+            int punchSkill, int kickSkill, int clinchSkill, int grapplingSkill, int takedownSkill, int takedownDefSkill,
             int defense,
             int health, int bodyHealth, int legHealth,
             int stamina, int speed, int strength, int cardio,
@@ -42,6 +42,7 @@ public class Fighter {
         this.punchSkill = punchSkill;
         this.kickSkill = kickSkill;
         this.clinchSkill = clinchSkill;
+        this.takedownSkill = takedownSkill;
         this.speed = speed;
         this.strength = strength;
         this.health = health;
@@ -57,6 +58,7 @@ public class Fighter {
         this.bodyKickTendency = bodyKickTendency;
         this.aggressionTendency = aggressionTendency;
         this.wrestleTendency = wrestleTendency;
+        this.takedownDefSkill = takedownDefSkill;
 
         this.maxHealth = health;
         this.maxBodyHealth = bodyHealth;
