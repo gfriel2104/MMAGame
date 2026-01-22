@@ -11,7 +11,7 @@ public class MMA_Simulation_Game extends Application {
     @Override
     public void start(Stage stage) throws IOException {
         FXMLLoader fxmlLoader = new FXMLLoader(MMA_Simulation_Game.class.getResource("hello-view.fxml"));
-        Scene scene = new Scene(fxmlLoader.load(), 320, 240);
+        Scene scene = new Scene(fxmlLoader.load(), 1000, 750);
         stage.setTitle("");
         stage.setScene(scene);
         stage.show();

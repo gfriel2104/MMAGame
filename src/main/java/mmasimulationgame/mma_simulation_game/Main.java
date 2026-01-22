@@ -16,7 +16,8 @@ public class Main {
         }
 
         // --- RESET FIGHT STATE HERE ---
-        TakeTurn.isClinch = false;   // ensure fight starts unclenched
+        TakeTurn.isClinch = false;
+        TakeTurn.isGround = false;// ensure fight starts unclenched
         previousRoundTime = 0.0; // reset turn timer
 
         // Messages
@@ -164,6 +165,12 @@ public class Main {
             }
 
             round++;
+            TakeTurn.isClinch = false;
+            TakeTurn.clinchPosition = ClinchPosition.FIFTY_FIFTY; // default starting position
+            TakeTurn.clinchController = null;
+            TakeTurn.isGround = false;
+            TakeTurn.groundPosition = GroundPosition.FULL_GUARD; // default starting position
+            TakeTurn.groundController = null; // fighter in dominant ground position
         }
 
         // --- Fight over: announce final scores ---

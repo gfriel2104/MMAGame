@@ -17,24 +17,33 @@ public class FightController {
     public void initialize() {
         // Create fighters dynamically here
         fighterA = new Fighter(
-                "Oscillator A",
-
-                20, 20, 0, 80, 80, 20, 40,
-                500,250,250,
-                500, 60,  70, 100,
-                10, 10,10,10,
-                55,85,0
+                "Ground Master",
+                10, 10, 10,      // punchSkill, kickSkill, clinchSkill (low)
+                90, 90, 60,       // grapplingSkill, takedownSkill, takedownDefSkill (high)
+                50,               // defense
+                500, 250, 250,    // health, bodyHealth, legHealth
+                500, 60, 70, 100, // stamina, speed, strength, cardio
+                10, 5, 5, 5,      // punchTendency, headPunchTendency, highKickTendency, bodyKickTendency (very low)
+                50,               // aggressionTendency (moderate)
+                80,               // wrestleTendency (high, wants takedowns)
+                0.0               // controlTime (not relevant for test)
         );
+
 
 
         fighterB = new Fighter(
-                "Oscillator B",
-                80, 60, 70, 40, 0, 100,80,
-                500,250,250,
-                500, 58,  72, 100,
-                70, 60,15,40,
-                70,0,0
+                "Escape Artist",
+                20, 20, 10,      // punchSkill, kickSkill, clinchSkill (low-moderate)
+                50, 30, 80,       // grapplingSkill, takedownSkill, takedownDefSkill (moderate grappling, high defense)
+                60,               // defense
+                500, 250, 250,    // health, bodyHealth, legHealth
+                500, 55, 65, 100, // stamina, speed, strength, cardio
+                10, 5, 5, 5,      // punchTendency, headPunchTendency, highKickTendency, bodyKickTendency (very low)
+                40,               // aggressionTendency (moderate)
+                40,               // wrestleTendency (moderate)
+                0.0               // controlTime
         );
+
 
 
 

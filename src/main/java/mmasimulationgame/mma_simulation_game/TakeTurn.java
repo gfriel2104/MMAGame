@@ -7,6 +7,10 @@ public class TakeTurn {
     static boolean isClinch = false;
     static ClinchPosition clinchPosition = ClinchPosition.FIFTY_FIFTY; // default starting position
     static Fighter clinchController = null;
+    static boolean isGround = false;
+    static GroundPosition groundPosition = GroundPosition.FULL_GUARD; // default starting position
+    static Fighter groundController = null; // fighter in dominant ground position
+
 
     public static void takeTurn(Fighter attacker, Fighter defender,
                                 Messages.MissedHeadPunchMessages missedHeadPunchMessages,
@@ -31,8 +35,10 @@ public class TakeTurn {
                                 Messages.HeavyHeadKickMessages heavyHeadKickMessages,
                                 Messages.RecoveredMessages recoveredMessages,
                                 double deltaTime) throws InterruptedException {
+
         boolean fightEnding = false;
 
+        // FIGHTER BLEEDING
         if (attacker.isCut) {
             attacker.cuts--;
         } else if (defender.isCut) {
@@ -54,7 +60,8 @@ public class TakeTurn {
         int modifiedWrestleTendency = (int) Math.min(100, attacker.wrestleTendency * staminaFactor);
 
         // At the start of attacker turn
-        if (!isClinch) {
+        if (!isClinch && !isGround) {
+            //DECIDE IF CLINCH OR TAKEDOWN
             int wrestleRoll = RandomNumber.randomInt(100);
             if (wrestleRoll <= modifiedWrestleTendency) {
                 // Determine stamina factor modifier
@@ -65,229 +72,239 @@ public class TakeTurn {
                 double effectiveClinch = attacker.clinchSkill * staminaFactor;
 
                 if (effectiveTakedown > effectiveClinch) {
-                    // --- TAKEDOWN ATTEMPT LOGIC ---
+                        // --- TAKEDOWN ATTEMPT LOGIC ---
+                        // Attacker power: takedownSkill + strength, scaled by stamina
+                        double attackPower = (attacker.takedownSkill * 0.7 + attacker.strength * 0.3) * staminaFactor;
+                        attackPower *= 0.95 + Math.random() * 0.1; // add randomness
 
-                    // Attacker power: takedownSkill + strength, scaled by stamina
-                    double attackPower = (attacker.takedownSkill * 0.7 + attacker.strength * 0.3) * staminaFactor;
-                    attackPower *= 0.95 + Math.random() * 0.1; // add randomness
+                        // Defender block power: takedownDefSkill + strength, scaled by stamina
+                        double defenderStaminaFactor = Math.min(1.0, defender.stamina / (double) defender.cardio);
+                        double defensePower = (defender.takedownDefSkill * 0.6 + defender.strength * 0.4) * defenderStaminaFactor;
+                        defensePower *= 0.95 + Math.random() * 0.1;
 
-                    // Defender block power: takedownDefSkill + strength, scaled by stamina
-                    double defenderStaminaFactor = Math.min(1.0, defender.stamina / (double) defender.cardio);
-                    double defensePower = (defender.takedownDefSkill * 0.6 + defender.strength * 0.4) * defenderStaminaFactor;
-                    defensePower *= 0.95 + Math.random() * 0.1;
+                        // Roll outcome
+                        double successChance = attackPower / (attackPower + defensePower);  // ratio 0-1
+                        if (RandomNumber.randomDouble() <= successChance) {
+                            // Successful takedown
+                            output.accept(attacker.name + " takes " + defender.name + " down successfully!");
+                            isGround = true;
+                            groundPosition = GroundPosition.FULL_GUARD; // always start from FULL GUARD
+                            groundController = attacker; // attacker is dominant
 
-                    // Roll outcome
-                    double successChance = attackPower / (attackPower + defensePower);  // ratio 0-1
-                    if (RandomNumber.randomDouble() <= successChance) {
-                        // Successful takedown
-                        output.accept(attacker.name + " takes " + defender.name + " down successfully!");
-
-                        // Stamina reduction
-                        Stamina.reduceStamina(attacker, 10 + RandomNumber.randomInt(5), "for successful takedown");
-                        Stamina.reduceStamina(defender, 10 + RandomNumber.randomInt(5), "for being taken down");
-
-                        // Update fight state
-                        //isGround = true;
-                        //GroundPosition = GroundPosition.GUARD;
-                        //groundController = attacker;
-
-                        return;
-                    } else {
-                        output.accept(defender.name + " blocks the takedown attempt by " + attacker.name + "!");
-
-// Attempt to convert failed shot into clinch
-                        if (resolveFailedTakedownToClinch(attacker, defender)) {
-
-                            output.accept(attacker.name + " keeps hold and forces a clinch!");
-
-                            isClinch = true;
+                            // Clear clinch state
+                            isClinch = false;
                             clinchPosition = ClinchPosition.FIFTY_FIFTY;
+                            clinchController = null;
 
-                            // Decide who controls the clinch
-                            double attackerControl =
-                                    attacker.clinchSkill * (0.8 + Math.random() * 0.4);
-                            double defenderControl =
-                                    defender.clinchSkill * (0.8 + Math.random() * 0.4);
+                            // Stamina reduction
+                            Stamina.reduceStamina(attacker, 10 + RandomNumber.randomInt(5), "for successful takedown");
+                            Stamina.reduceStamina(defender, 10 + RandomNumber.randomInt(5), "for being taken down");
+                            return; // skip rest of takeTurn for this action
+                        } else {
+                            output.accept(defender.name + " blocks the takedown attempt by " + attacker.name + "!");
 
-                            clinchController =
-                                    attackerControl > defenderControl ? attacker : defender;
+                            if (!isGround) {
+                                // Attempt to convert failed shot into clinch
+                                if (resolveFailedTakedownToClinch(attacker, defender)) {
 
-                            // Scramble stamina tax
-                            Stamina.reduceStamina(attacker, 6 + RandomNumber.randomInt(4), "for chaining into clinch");
-                            Stamina.reduceStamina(defender, 6 + RandomNumber.randomInt(4), "for defending takedown scramble");
+                                    output.accept(attacker.name + " keeps hold and forces a clinch!");
+
+                                    isClinch = true;
+                                    isGround = false;
+                                    clinchPosition = ClinchPosition.FIFTY_FIFTY;
+
+                                    // Decide who controls the clinch
+                                    double attackerControl =
+                                            attacker.clinchSkill * (0.8 + Math.random() * 0.4);
+                                    double defenderControl =
+                                            defender.clinchSkill * (0.8 + Math.random() * 0.4);
+
+                                    clinchController =
+                                            attackerControl > defenderControl ? attacker : defender;
+
+                                    // Scramble stamina tax
+                                    Stamina.reduceStamina(attacker, 6 + RandomNumber.randomInt(4), "for chaining into clinch");
+                                    Stamina.reduceStamina(defender, 6 + RandomNumber.randomInt(4), "for defending takedown scramble");
+
+                                    return;
+                                }
+                            }
+
+                            // Otherwise: clean defense → counter window
+                            Counters.attemptTakedownCounter(defender, attacker);
+
+                            // Stamina reduction
+                            Stamina.reduceStamina(attacker, 15 + RandomNumber.randomInt(5), "for failed takedown");
+                            Stamina.reduceStamina(defender, 6 + RandomNumber.randomInt(4), "for defending takedown");
 
                             return;
                         }
 
-                        // Otherwise: clean defense → counter window
-                        Counters.attemptTakedownCounter(defender, attacker);
-
-                        // Stamina reduction
-                        Stamina.reduceStamina(attacker, 15 + RandomNumber.randomInt(5), "for failed takedown");
-                        Stamina.reduceStamina(defender, 6 + RandomNumber.randomInt(4), "for defending takedown");
-
-                        return;
-                    }
                 } else {
-                    // Attempt clinch (existing logic)
-                    double attackerClinch = attacker.clinchSkill * (0.6 + Math.random() * 0.8);
-                    double defenderClinch = defender.clinchSkill * (0.6 + Math.random() * 0.8);
+                        // Attempt clinch (existing logic)
+                        double attackerClinch = attacker.clinchSkill * (0.6 + Math.random() * 0.8);
+                        double defenderClinch = defender.clinchSkill * (0.6 + Math.random() * 0.8);
 
-                    if (attackerClinch > defenderClinch) {
-                        output.accept(attacker.name + " clinches " + defender.name + " successfully!");
-                        isClinch = true;
-                        clinchPosition = ClinchPosition.FIFTY_FIFTY;
-                        clinchController = null;
-                        return;
-                    } else {
-                        output.accept(attacker.name + " fails to clinch " + defender.name + "!");
-                        int staminaLoss = Math.max(1, (int) (5 * (100.0 / attacker.cardio)));
-                        Stamina.reduceStamina(attacker, staminaLoss, "for failed clinch");
-                        Counters.attemptCounter(defender, attacker);
-                        return;
+
+                            if (attackerClinch > defenderClinch) {
+                                output.accept(attacker.name + " clinches " + defender.name + " successfully!");
+                                isClinch = true;
+                                clinchPosition = ClinchPosition.FIFTY_FIFTY;
+                                clinchController = null;
+                                return;
+                            } else {
+                                output.accept(attacker.name + " fails to clinch " + defender.name + "!");
+                                int staminaLoss = Math.max(1, (int) (5 * (100.0 / attacker.cardio)));
+                                Stamina.reduceStamina(attacker, staminaLoss, "for failed clinch");
+                                Counters.attemptCounter(defender, attacker);
+                                return;
+
+                            }
+
+                }
+            } else {
+
+                boolean isPunch = RandomNumber.randomInt(100) <= attacker.punchTendency;
+                boolean targetHead = true;
+                boolean isLegKick = false;
+
+                if (isPunch) targetHead = RandomNumber.randomInt(100) <= attacker.headPunchTendency;
+                else {
+                    boolean highKick = RandomNumber.randomInt(100) <= attacker.highKickTendency;
+                    if (!highKick) {
+                        targetHead = false;
+                        isLegKick = RandomNumber.randomInt(100) > attacker.bodyKickTendency;
                     }
                 }
-            }
 
-            boolean isPunch = RandomNumber.randomInt(100) <= attacker.punchTendency;
-            boolean targetHead = true;
-            boolean isLegKick = false;
+                double staminaModifier = 1.0;
+                if (attacker.stamina < attacker.cardio / 4) staminaModifier = 0.85;
 
-            if (isPunch) targetHead = RandomNumber.randomInt(100) <= attacker.headPunchTendency;
-            else {
-                boolean highKick = RandomNumber.randomInt(100) <= attacker.highKickTendency;
-                if (!highKick) {
-                    targetHead = false;
-                    isLegKick = RandomNumber.randomInt(100) > attacker.bodyKickTendency;
-                }
-            }
+                int attackSkill = (int) (isPunch ? attacker.punchSkill * staminaModifier : attacker.kickSkill * staminaModifier);
+                int basePower = (int) ((attacker.strength) * staminaModifier + attackSkill);
+                int modifiedDefense = (int) (defender.defense * (defender.stamina < defender.cardio / 4 ? 0.85 : 1.0));
 
-            double staminaModifier = 1.0;
-            if (attacker.stamina < attacker.cardio / 4) staminaModifier = 0.85;
+                if (attacker.rockedTurns > 0) attackSkill *= 0.6;
+                if (defender.rockedTurns > 0) basePower *= 1.25;
 
-            int attackSkill = (int) (isPunch ? attacker.punchSkill * staminaModifier : attacker.kickSkill * staminaModifier);
-            int basePower = (int) ((attacker.strength) * staminaModifier + attackSkill);
-            int modifiedDefense = (int) (defender.defense * (defender.stamina < defender.cardio / 4 ? 0.85 : 1.0));
-
-            if (attacker.rockedTurns > 0) attackSkill *= 0.6;
-            if (defender.rockedTurns > 0) basePower *= 1.25;
-
-            boolean hit = accuracyCheck <= attackSkill;
-            if (!hit) {
-                output.accept(attacker.name + " " +
-                        (isPunch
-                                ? (targetHead ? missedHeadPunchMessages.getRandomMessage() : missedBodyPunchMessages.getRandomMessage())
-                                : (targetHead ? missedHeadKickMessages.getRandomMessage()
-                                : isLegKick ? missedLegKickMessages.getRandomMessage()
-                                : missedBodyKickMessages.getRandomMessage())
-                        ));
-                Stamina.reduceStamina(attacker, 5, "for missing");
-                Counters.attemptCounter(defender, attacker);
-                return;
-            }
-
-            int blockThreshold = modifiedDefense - (attackSkill / 4);
-            if (blockThreshold > 0 && defenseCheck <= blockThreshold) {
-                output.accept(defender.name + " " +
-                        (isPunch
-                                ? (targetHead ? blockedHeadPunchMessages.getRandomMessage() : blockedBodyPunchMessages.getRandomMessage())
-                                : (targetHead ? blockedHeadKickMessages.getRandomMessage()
-                                : isLegKick ? blockedLegKickMessages.getRandomMessage()
-                                : blockedBodyKickMessages.getRandomMessage())
-                        ));
-
-                Stamina.reduceStamina(attacker, 3, "for blocked attack");
-                Stamina.reduceStamina(defender, 2, "for defending");
-                if (!isPunch && isLegKick) {
-                    int selfDamage = RandomNumber.randomInt(50);
-                    attacker.legHealth -= selfDamage;
-                    output.accept(attacker.name + " takes " + selfDamage + " damage to their leg from the check!");
-                }
-                return;
-            }
-
-            boolean crit = criticalCheck <= attackSkill / 10;
-            boolean ultraCrit = false;
-            if (crit && targetHead) {
-                int ultraChance = defender.rockedTurns > 0 ? 12 : 3;
-                ultraCrit = ultraCriticalCheck <= ultraChance;
-            }
-
-            int damage;
-
-            if (ultraCrit) {
-                damage = 700 + RandomNumber.randomInt(600);
-                defender.health -= damage;
-                defender.rockedTurns = 6;
-                output.accept(attacker.name + " lands an ULTRA CRITICAL on " +
-                        defender.name + " for " + damage + "!");
-                output.accept(defender.name + " is OUT ON THEIR FEET!");
-            } else {
-                damage = crit
-                        ? 100 + RandomNumber.randomInt(300)
-                        : (int) (basePower * (0.2 + RandomNumber.randomInt(20) / 100.0));
-
-                defender.health -= damage;
-                if (!targetHead && isPunch) defender.bodyHealth -= damage;
-                if (!targetHead && !isPunch) {
-                    if (isLegKick) defender.legHealth -= damage;
-                    else defender.bodyHealth -= damage;
+                boolean hit = accuracyCheck <= attackSkill;
+                if (!hit) {
+                    output.accept(attacker.name + " " +
+                            (isPunch
+                                    ? (targetHead ? missedHeadPunchMessages.getRandomMessage() : missedBodyPunchMessages.getRandomMessage())
+                                    : (targetHead ? missedHeadKickMessages.getRandomMessage()
+                                    : isLegKick ? missedLegKickMessages.getRandomMessage()
+                                    : missedBodyKickMessages.getRandomMessage())
+                            ));
+                    Stamina.reduceStamina(attacker, 5, "for missing");
+                    Counters.attemptCounter(defender, attacker);
+                    return;
                 }
 
-                String flavour =
-                        isPunch
-                                ? (targetHead
-                                ? (crit ? heavyHeadPunchMessages.getRandomMessage() : lightHeadPunchMessages.getRandomMessage())
-                                : (crit ? heavyBodyPunchMessages.getRandomMessage() : lightBodyPunchMessages.getRandomMessage()))
-                                : (targetHead
-                                ? (crit ? heavyHeadKickMessages.getRandomMessage() : lightHeadKickMessages.getRandomMessage())
-                                : isLegKick
-                                ? (crit ? heavyLegKickMessages.getRandomMessage() : lightLegKickMessages.getRandomMessage())
-                                : (crit ? heavyBodyKickMessages.getRandomMessage() : lightBodyKickMessages.getRandomMessage()));
+                int blockThreshold = modifiedDefense - (attackSkill / 4);
+                if (blockThreshold > 0 && defenseCheck <= blockThreshold) {
+                    output.accept(defender.name + " " +
+                            (isPunch
+                                    ? (targetHead ? blockedHeadPunchMessages.getRandomMessage() : blockedBodyPunchMessages.getRandomMessage())
+                                    : (targetHead ? blockedHeadKickMessages.getRandomMessage()
+                                    : isLegKick ? blockedLegKickMessages.getRandomMessage()
+                                    : blockedBodyKickMessages.getRandomMessage())
+                            ));
 
-                output.accept(attacker.name + flavour + " on " +
-                        defender.name + " for " + damage + "!");
-
-                if (crit) Stamina.reduceStamina(attacker, 15, "for heavy strike");
-                else Stamina.reduceStamina(attacker, 7, "for attacking");
-                Stamina.reduceStamina(defender, 6 + (targetHead ? 0 : 3), "for being hit");
-
-                if (!ultraCrit && targetHead && defender.rockedTurns == 0 &&
-                        RandomNumber.randomInt(1000) <= (basePower - modifiedDefense)) {
-                    defender.rockedTurns = 5;
-                    output.accept(defender.name + " is ROCKED!");
+                    Stamina.reduceStamina(attacker, 3, "for blocked attack");
+                    Stamina.reduceStamina(defender, 2, "for defending");
+                    if (!isPunch && isLegKick) {
+                        int selfDamage = RandomNumber.randomInt(50);
+                        attacker.legHealth -= selfDamage;
+                        output.accept(attacker.name + " takes " + selfDamage + " damage to their leg from the check!");
+                    }
+                    return;
                 }
 
-                if (attacker.rockedTurns > 0 && --attacker.rockedTurns == 0)
-                    output.accept(attacker.name + " " + recoveredMessages.getRandomMessage());
-                if (defender.rockedTurns > 0 && --defender.rockedTurns == 0)
-                    output.accept(defender.name + " " + recoveredMessages.getRandomMessage());
+                boolean crit = criticalCheck <= attackSkill / 10;
+                boolean ultraCrit = false;
+                if (crit && targetHead) {
+                    int ultraChance = defender.rockedTurns > 0 ? 12 : 3;
+                    ultraCrit = ultraCriticalCheck <= ultraChance;
+                }
 
-                if (defender.health <= 0 || defender.bodyHealth <= 0 || defender.legHealth <= 0 || defender.cuts <= 0)
-                    fightEnding = true;
-                return;
+                int damage;
+
+                if (ultraCrit) {
+                    damage = 700 + RandomNumber.randomInt(600);
+                    defender.health -= damage;
+                    defender.rockedTurns = 6;
+                    output.accept(attacker.name + " lands an ULTRA CRITICAL on " +
+                            defender.name + " for " + damage + "!");
+                    output.accept(defender.name + " is OUT ON THEIR FEET!");
+                } else {
+                    damage = crit
+                            ? 100 + RandomNumber.randomInt(300)
+                            : (int) (basePower * (0.2 + RandomNumber.randomInt(20) / 100.0));
+
+                    defender.health -= damage;
+                    if (!targetHead && isPunch) defender.bodyHealth -= damage;
+                    if (!targetHead && !isPunch) {
+                        if (isLegKick) defender.legHealth -= damage;
+                        else defender.bodyHealth -= damage;
+                    }
+
+                    String flavour =
+                            isPunch
+                                    ? (targetHead
+                                    ? (crit ? heavyHeadPunchMessages.getRandomMessage() : lightHeadPunchMessages.getRandomMessage())
+                                    : (crit ? heavyBodyPunchMessages.getRandomMessage() : lightBodyPunchMessages.getRandomMessage()))
+                                    : (targetHead
+                                    ? (crit ? heavyHeadKickMessages.getRandomMessage() : lightHeadKickMessages.getRandomMessage())
+                                    : isLegKick
+                                    ? (crit ? heavyLegKickMessages.getRandomMessage() : lightLegKickMessages.getRandomMessage())
+                                    : (crit ? heavyBodyKickMessages.getRandomMessage() : lightBodyKickMessages.getRandomMessage()));
+
+                    output.accept(attacker.name + flavour + " on " +
+                            defender.name + " for " + damage + "!");
+
+                    if (crit) Stamina.reduceStamina(attacker, 15, "for heavy strike");
+                    else Stamina.reduceStamina(attacker, 7, "for attacking");
+                    Stamina.reduceStamina(defender, 6 + (targetHead ? 0 : 3), "for being hit");
+
+                    if (!ultraCrit && targetHead && defender.rockedTurns == 0 &&
+                            RandomNumber.randomInt(1000) <= (basePower - modifiedDefense)) {
+                        defender.rockedTurns = 5;
+                        output.accept(defender.name + " is ROCKED!");
+                    }
+
+                    if (attacker.rockedTurns > 0 && --attacker.rockedTurns == 0)
+                        output.accept(attacker.name + " " + recoveredMessages.getRandomMessage());
+                    if (defender.rockedTurns > 0 && --defender.rockedTurns == 0)
+                        output.accept(defender.name + " " + recoveredMessages.getRandomMessage());
+
+                    if (defender.health <= 0 || defender.bodyHealth <= 0 || defender.legHealth <= 0 || defender.cuts <= 0)
+                        fightEnding = true;
+                    return;
+                }
+
+                if (fightEnding) {
+                    String fightEndingMessage = "";
+                    if (isPunch && targetHead)
+                        fightEndingMessage = new Messages.FightEndingHeadPunch().getRandomMessage();
+                    else if (isPunch && !targetHead)
+                        fightEndingMessage = new Messages.FightEndingBodyPunch().getRandomMessage();
+                    else if (!isPunch && targetHead)
+                        fightEndingMessage = new Messages.FightEndingHeadKick().getRandomMessage();
+                    else if (!isPunch && !targetHead && !isLegKick)
+                        fightEndingMessage = new Messages.FightEndingBodyKick().getRandomMessage();
+                    else if (!isPunch && isLegKick)
+                        fightEndingMessage = new Messages.FightEndingLegKick().getRandomMessage();
+
+                    output.accept(attacker.name + " " + fightEndingMessage);
+                }
             }
-
-            if (fightEnding) {
-                String fightEndingMessage = "";
-                if (isPunch && targetHead)
-                    fightEndingMessage = new Messages.FightEndingHeadPunch().getRandomMessage();
-                else if (isPunch && !targetHead)
-                    fightEndingMessage = new Messages.FightEndingBodyPunch().getRandomMessage();
-                else if (!isPunch && targetHead)
-                    fightEndingMessage = new Messages.FightEndingHeadKick().getRandomMessage();
-                else if (!isPunch && !targetHead && !isLegKick)
-                    fightEndingMessage = new Messages.FightEndingBodyKick().getRandomMessage();
-                else if (!isPunch && isLegKick)
-                    fightEndingMessage = new Messages.FightEndingLegKick().getRandomMessage();
-
-                output.accept(attacker.name + " " + fightEndingMessage);
-            }
-        } else {
+        } else if (isClinch){
             // -----------------------------
             // CLINCH TURN LOGIC
             // -----------------------------
             boolean endTurn = false;
+            isGround = false;
 
             // compute relative clinch for both retention and positional work
             double relativeClinch = attacker.clinchSkill - defender.clinchSkill;
@@ -318,6 +335,7 @@ public class TakeTurn {
             // Apply stamina drain (not an action)
             Stamina.reduceStamina(attacker, (int) (clinchStaminaLossAttacker * dominantReduction), "for controlling clinch");
             Stamina.reduceStamina(defender, (int) (clinchStaminaLossDefender * disadvantagedIncrease), "for being controlled in clinch");
+
 
             // Positional penalty for disadvantaged fighter
             Fighter disadvantaged = (clinchController == attacker) ? defender :
@@ -605,7 +623,98 @@ public class TakeTurn {
                 }
             }
         }
+        // -----------------------------
+        // GROUND TURN LOGIC
+        // -----------------------------
+        else if (isGround) {
+            isClinch = false;
+            boolean endTurn = false;
+
+            Fighter advantaged = groundController;
+            Fighter disadvantaged = (groundController == attacker) ? defender : attacker;
+
+            // --- ADVANCE POSITION ---
+            double relativeSkill = (advantaged == attacker ? advantaged.grapplingSkill - disadvantaged.grapplingSkill
+                    : disadvantaged.grapplingSkill - advantaged.grapplingSkill);
+            double advanceChance = 0.4 + (relativeSkill / 200.0); // base 40%, scaled by skill difference
+            advanceChance = Math.min(0.9, Math.max(0.05, advanceChance)); // clamp 5% - 90%
+
+            //IF ADVANCING POSITION
+            if (RandomNumber.randomDouble() <= advanceChance) {
+                switch (groundPosition) {
+                    case FULL_GUARD -> {
+                        groundPosition = GroundPosition.HALF_GUARD;
+                        output.accept(advantaged.name + " moves to HALF GUARD!");
+                    }
+                    case HALF_GUARD -> {
+                        groundPosition = GroundPosition.SIDE_CONTROL;
+                        output.accept(advantaged.name + " advances to SIDE CONTROL!");
+                    }
+                    case SIDE_CONTROL -> {
+                        groundPosition = GroundPosition.FULL_MOUNT;
+                        output.accept(advantaged.name + " moves to FULL MOUNT!");
+                    }
+                    case FULL_MOUNT -> {
+                        groundPosition = GroundPosition.BACK_CONTROL;
+                        output.accept(advantaged.name + " takes the BACK CONTROL!");
+                    }
+                    case BACK_CONTROL -> {
+                        // Already max position
+                    }
+                }
+                endTurn = true;
+            }
+
+            // --- DISADVANTAGED FIGHTER CAN REGRESS / STAND UP ---
+            if (!endTurn) {
+                double escapeBase = 0.2; // 20% base chance
+                double escapeModifier = 0.0;
+                switch (groundPosition) {
+                    case FULL_GUARD -> escapeModifier = 0.1; // easiest to stand
+                    case HALF_GUARD -> escapeModifier = 0.05;
+                    case SIDE_CONTROL -> escapeModifier = 0.0;
+                    case FULL_MOUNT -> escapeModifier = -0.05;
+                    case BACK_CONTROL -> escapeModifier = -0.1; // hardest to escape
+                }
+                double escapeChance = escapeBase + escapeModifier + (disadvantaged.grapplingSkill - advantaged.grapplingSkill) / 200.0;
+                escapeChance = Math.min(0.8, Math.max(0.05, escapeChance));
+
+                if (RandomNumber.randomDouble() <= escapeChance) {
+                    // Move backward or stand up
+                    switch (groundPosition) {
+                        case HALF_GUARD -> {
+                            groundPosition = GroundPosition.FULL_GUARD;
+                            output.accept(disadvantaged.name + " regresses to FULL GUARD!");
+                        }
+                        case SIDE_CONTROL -> {
+                            groundPosition = GroundPosition.HALF_GUARD;
+                            output.accept(disadvantaged.name + " escapes to HALF GUARD!");
+                        }
+                        case FULL_MOUNT -> {
+                            groundPosition = GroundPosition.SIDE_CONTROL;
+                            output.accept(disadvantaged.name + " drops back to SIDE CONTROL!");
+                        }
+                        case BACK_CONTROL -> {
+                            groundPosition = GroundPosition.FULL_MOUNT;
+                            output.accept(disadvantaged.name + " slips from BACK CONTROL to FULL MOUNT!");
+                        }
+                        case FULL_GUARD -> {
+                            // Attempt to stand up
+                            isGround = false;
+                            groundController = null;
+                            output.accept(disadvantaged.name + " stands up from the ground!");
+                        }
+                    }
+                    endTurn = true;
+                } else {
+                    output.accept(attacker.name + " keeps control on the ground!");
+                }
+            }
+            if (endTurn) return; // skip rest of turn while on ground
+        }
+        // END OF GROUND LOGIC
     }
+
     private static boolean resolveFailedTakedownToClinch(Fighter attacker, Fighter defender) {
 
         // Stamina factors (tired fighters struggle to scramble)
