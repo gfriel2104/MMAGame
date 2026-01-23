@@ -1,55 +1,38 @@
 package mmasimulationgame.mma_simulation_game;
 
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 
 public class FightController {
-    @FXML
-    private Label fighterAName, fighterBName;
 
-    @FXML
-    private TextArea fightText;
+    @FXML private Label fighterAName, fighterBName;
+    @FXML private TextArea fighterAStats;
+    @FXML private TextArea fighterBStats;
+    @FXML private TextArea fightText;
 
-    private Fighter fighterA, fighterB;
+    @FXML private TextArea roundInfo;
+
+    private Fighter fighterA;
+    private Fighter fighterB;
 
     @FXML
     public void initialize() {
-        // Create fighters dynamically here
+        // Create fighters dynamically
         fighterA = new Fighter(
                 "Ground Master",
-                10, 10, 10,      // punchSkill, kickSkill, clinchSkill (low)
-                90, 90, 60,       // grapplingSkill, takedownSkill, takedownDefSkill (high)
-                50,               // defense
-                500, 250, 250,    // health, bodyHealth, legHealth
-                500, 60, 70, 100, // stamina, speed, strength, cardio
-                10, 5, 5, 5,      // punchTendency, headPunchTendency, highKickTendency, bodyKickTendency (very low)
-                50,               // aggressionTendency (moderate)
-                80,               // wrestleTendency (high, wants takedowns)
-                0.0               // controlTime (not relevant for test)
+                10, 10, 80, 90, 50, 60, 50,
+                500, 250, 250, 250, 500, 60, 70, 100,
+                10, 5, 5, 5, 50, 80, 0.0
         );
-
-
 
         fighterB = new Fighter(
                 "Escape Artist",
-                20, 20, 10,      // punchSkill, kickSkill, clinchSkill (low-moderate)
-                50, 30, 80,       // grapplingSkill, takedownSkill, takedownDefSkill (moderate grappling, high defense)
-                60,               // defense
-                500, 250, 250,    // health, bodyHealth, legHealth
-                500, 55, 65, 100, // stamina, speed, strength, cardio
-                10, 5, 5, 5,      // punchTendency, headPunchTendency, highKickTendency, bodyKickTendency (very low)
-                40,               // aggressionTendency (moderate)
-                40,               // wrestleTendency (moderate)
-                0.0               // controlTime
+                20, 20, 10, 50, 30, 80, 60,
+                500, 250, 250, 250, 500, 55, 65, 100,
+                10, 5, 5, 5, 40, 40, 0.0
         );
-
-
-
-
-        // Update labels immediately
-        fighterAName.setText(fighterA.name);
-        fighterBName.setText(fighterB.name);
     }
 
     @FXML
@@ -59,13 +42,9 @@ public class FightController {
         Thread fightThread = new Thread(() -> {
             try {
                 Main.runFight(
-                        message -> {
-                            try { Thread.sleep(10); } catch (InterruptedException ignored) {}
-                            javafx.application.Platform.runLater(() ->
-                                    fightText.appendText(message + "\n")
-                            );
-                        },
-                        fighters -> {}, // optional
+                        this::appendFightText,
+                        fighters -> updateFighterStats(fighters[0], fighters[1]), // pass the correct controller
+                        this::appendRoundInfo,
                         fighterA,
                         fighterB
                 );
@@ -76,5 +55,46 @@ public class FightController {
 
         fightThread.setDaemon(true);
         fightThread.start();
+    }
+
+    // --- Update both fighters' stats ---
+    public void updateFighterStats(Fighter fighterA, Fighter fighterB) {
+        Platform.runLater(() -> {
+            fighterAName.setText(fighterA.name);
+            fighterBName.setText(fighterB.name);
+            fighterAStats.clear();
+            fighterAStats.appendText(
+                    "Health: " + fighterA.health + "\n" +
+                            "Body: " + fighterA.bodyHealth + "\n" +
+                            "Leg: " + fighterA.legHealth + "\n" +
+                            "Stamina: " + fighterA.stamina + "\n" +
+                            "Cuts: " + fighterA.cuts);
+
+
+                    fighterBStats.clear();
+            fighterBStats.appendText(
+                    "Health: " + fighterB.health + "\n" +
+                            "Body: " + fighterB.bodyHealth + "\n" +
+                            "Leg: " + fighterB.legHealth + "\n" +
+                            "Stamina: " + fighterB.stamina + "\n" +
+                            "Cuts: " + fighterB.cuts
+            );
+        });
+    }
+
+    // --- Append fight log messages ---
+    public void appendFightText(String message) {
+        Platform.runLater(() -> {
+            fightText.appendText(message + "\n");
+            fightText.setScrollTop(Double.MAX_VALUE); // auto-scroll
+        });
+    }
+
+    // --- Append round info ---
+    public void appendRoundInfo(String message) {
+        Platform.runLater(() -> {
+            roundInfo.appendText(message + "\n");
+            roundInfo.setScrollTop(Double.MAX_VALUE); // auto-scroll
+        });
     }
 }

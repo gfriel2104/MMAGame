@@ -17,31 +17,25 @@
     </padding>
 
     <!-- LEFT: Fighter A -->
-    <VBox alignment="CENTER">
-        <Label fx:id="fighterAName" />
-        <Label fx:id="fighterAHealth" text="Fighter A health"/>
-        <Label fx:id="fighterABodyHealth" text="Fighter A body health"/>
-        <Label fx:id="fighterALegHealth" text="Fighter A leg health"/>
-        <Label fx:id="fighterAStamina" text="Fighter A stamina"/>
-        <Label fx:id="fighterACuts" text="Fighter A cuts"/>
+    <VBox alignment="CENTER_LEFT">
+        <Label fx:id="fighterAName" text="Fighter A name"/>
+        <TextArea fx:id="fighterAStats" prefRowCount="6" prefColumnCount="20" editable="false"/>
     </VBox>
 
     <!-- CENTER: Fight controls -->
     <VBox alignment="CENTER" spacing="20.0">
-        <Label fx:id="Round" text="Round"/>
+        <TextArea fx:id="roundInfo"
+                  prefRowCount="3"
+                  editable="false"/>
         <Label fx:id="Time" text="Time"/>
         <TextArea fx:id="fightText"/>
         <Button text="FIGHT!" onAction="#onFightButtonClick"/>
     </VBox>
 
     <!-- RIGHT: Fighter B -->
-    <VBox alignment="CENTER">
+    <VBox alignment="CENTER_RIGHT">
         <Label fx:id="fighterBName" text="Fighter B name"/>
-        <Label fx:id="fighterBHealth" text="Fighter B health"/>
-        <Label fx:id="fighterBBodyHealth" text="Fighter B body health"/>
-        <Label fx:id="fighterBLegHealth" text="Fighter B leg health"/>
-        <Label fx:id="fighterBStamina" text="Fighter B stamina"/>
-        <Label fx:id="fighterBCuts" text="Fighter B cuts"/>
+        <TextArea fx:id="fighterBStats" prefRowCount="6" prefColumnCount="20" editable="false"/>
     </VBox>
 
 </HBox>

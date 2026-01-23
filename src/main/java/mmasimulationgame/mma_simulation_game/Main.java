@@ -6,7 +6,7 @@ public class Main {
     public static Consumer<String> output;
     static double previousRoundTime = 0.0;
 
-    public static void runFight(Consumer<String> out, Consumer<Fighter[]> fighterConsumer, Fighter fighterA,
+    public static void runFight(Consumer<String> out, Consumer<Fighter[]> fighterConsumer, Consumer<String> roundConsumer, Fighter fighterA,
                                 Fighter fighterB) throws InterruptedException {
         output = out;
 
@@ -20,29 +20,6 @@ public class Main {
         TakeTurn.isGround = false;// ensure fight starts unclenched
         previousRoundTime = 0.0; // reset turn timer
 
-        // Messages
-        Messages.HeavyHeadPunchMessages heavyHeadPunchMessages = new Messages.HeavyHeadPunchMessages();
-        Messages.LightHeadPunchMessages lightHeadPunchMessages = new Messages.LightHeadPunchMessages();
-        Messages.LightBodyPunchMessages lightBodyPunchMessages = new Messages.LightBodyPunchMessages();
-        Messages.HeavyBodyPunchMessages heavyBodyPunchMessages = new Messages.HeavyBodyPunchMessages();
-        Messages.LightLegKickMessages lightLegKickMessages = new Messages.LightLegKickMessages();
-        Messages.HeavyLegKickMessages heavyLegKickMessages = new Messages.HeavyLegKickMessages();
-        Messages.LightBodyKickMessages lightBodyKickMessages = new Messages.LightBodyKickMessages();
-        Messages.HeavyBodyKickMessages heavyBodyKickMessages = new Messages.HeavyBodyKickMessages();
-        Messages.LightHeadKickMessages lightHeadKickMessages = new Messages.LightHeadKickMessages();
-        Messages.HeavyHeadKickMessages heavyHeadKickMessages = new Messages.HeavyHeadKickMessages();
-        Messages.MissedHeadPunchMessages missedHeadPunchMessages = new Messages.MissedHeadPunchMessages();
-        Messages.BlockedHeadPunchMessages blockedHeadPunchMessages = new Messages.BlockedHeadPunchMessages();
-        Messages.MissedBodyPunchMessages missedBodyPunchMessages = new Messages.MissedBodyPunchMessages();
-        Messages.BlockedBodyPunchMessages blockedBodyPunchMessages = new Messages.BlockedBodyPunchMessages();
-        Messages.MissedLegKickMessages missedLegKickMessages = new Messages.MissedLegKickMessages();
-        Messages.BlockedLegKickMessages blockedLegKickMessages = new Messages.BlockedLegKickMessages();
-        Messages.MissedBodyKickMessages missedBodyKickMessages = new Messages.MissedBodyKickMessages();
-        Messages.BlockedBodyKickMessages blockedBodyKickMessages = new Messages.BlockedBodyKickMessages();
-        Messages.MissedHeadKickMessages missedHeadKickMessages = new Messages.MissedHeadKickMessages();
-        Messages.BlockedHeadKickMessages blockedHeadKickMessages = new Messages.BlockedHeadKickMessages();
-        Messages.RockedMessages rockedMessages = new Messages.RockedMessages();
-        Messages.RecoveredMessages recoveredMessages = new Messages.RecoveredMessages();
 
         int totalSpeed = fighterA.speed + fighterB.speed;
         int turn = 1;
@@ -55,10 +32,9 @@ public class Main {
         int[] fighterBScores = new int[3];
 
         // Loop for each round
-        while ((fighterA.health > 0 && fighterA.bodyHealth > 0 && fighterA.legHealth > 0 && fighterA.cuts > 0) &&
-                (fighterB.health > 0 && fighterB.bodyHealth > 0 && fighterB.legHealth > 0 && fighterB.cuts > 0) &&
+        while ((fighterA.health > 0 && fighterA.bodyHealth > 0 && fighterA.armHealth > 0 && fighterA.legHealth > 0 && fighterA.cuts > 0) &&
+                (fighterB.health > 0 && fighterB.bodyHealth > 0 && fighterB.armHealth > 0&& fighterB.legHealth > 0 && fighterB.cuts > 0) &&
                 round <= 3) {
-
             // Reset round timer
             roundTime = 4.0 + (Math.random() * 11.0);
             previousRoundTime = roundTime;
@@ -71,19 +47,21 @@ public class Main {
             int fighterAStartHealth = fighterA.health;
             int fighterAStartBody = fighterA.bodyHealth;
             int fighterAStartLeg = fighterA.legHealth;
+            int fighterAStartArm = fighterA.armHealth;
             int fighterAStartCuts = fighterA.cuts;
 
             int fighterBStartHealth = fighterB.health;
             int fighterBStartBody = fighterB.bodyHealth;
             int fighterBStartLeg = fighterB.legHealth;
+            int fighterBStartArm = fighterA.armHealth;
             int fighterBStartCuts = fighterB.cuts;
 
             output.accept(String.format("\n=== Round %d Begins ===\n", round));
 
             // Loop for each turn in the round
             while (roundTime < 300.0 &&
-                    fighterA.health > 0 && fighterA.bodyHealth > 0 && fighterA.legHealth > 0 && fighterA.cuts > 0 &&
-                    fighterB.health > 0 && fighterB.bodyHealth > 0 && fighterB.legHealth > 0 && fighterB.cuts > 0) {
+                    fighterA.health > 0 && fighterA.bodyHealth > 0 && fighterA.armHealth > 0 && fighterA.legHealth > 0 && fighterA.cuts > 0 &&
+                    fighterB.health > 0 && fighterB.bodyHealth > 0 && fighterB.armHealth > 0 && fighterB.legHealth > 0 && fighterB.cuts > 0) {
 
                 output.accept(String.format("\nTurn %d | Round %d | Time %02d:%02d\n", turn, round,
                         (int) (roundTime / 60), (int) (roundTime % 60)));
@@ -97,23 +75,12 @@ public class Main {
                 Fighter defender = attacker == fighterA ? fighterB : fighterA;
 
                 if (attacker.rockedTurns > 0) {
-                    output.accept(attacker.name + " " + rockedMessages.getRandomMessage());
+                    output.accept(attacker.name + " is rocked");
                 }
                 try {
                     double deltaTime = roundTime - previousRoundTime;
                     TakeTurn.takeTurn(
-                            attacker, defender,
-                            missedHeadPunchMessages, blockedHeadPunchMessages,
-                            missedBodyPunchMessages, blockedBodyPunchMessages,
-                            missedLegKickMessages, blockedLegKickMessages,
-                            missedBodyKickMessages, blockedBodyKickMessages,
-                            missedHeadKickMessages, blockedHeadKickMessages,
-                            lightBodyPunchMessages, heavyBodyPunchMessages,
-                            lightHeadPunchMessages, heavyHeadPunchMessages,
-                            lightLegKickMessages, heavyLegKickMessages,
-                            lightBodyKickMessages, heavyBodyKickMessages,
-                            lightHeadKickMessages, heavyHeadKickMessages,
-                            recoveredMessages, deltaTime
+                            attacker, defender, deltaTime
                     );
 
                     previousRoundTime = roundTime;
@@ -127,14 +94,21 @@ public class Main {
                     output.accept("--------------------");
                     output.accept(fighterA.name + " Health: " + fighterA.health +
                             " | Body: " + fighterA.bodyHealth +
+                            " | Arm: " + fighterA.armHealth +
                             " | Leg: " + fighterA.legHealth +
                             " | Stamina: " + fighterA.stamina +
                             (fighterA.isCut ? " | Cuts: " + fighterA.cuts : ""));
                     output.accept(fighterB.name + " Health: " + fighterB.health +
                             " | Body: " + fighterB.bodyHealth +
+                            " | Arm: " + fighterB.armHealth +
                             " | Leg: " + fighterB.legHealth +
                             " | Stamina: " + fighterB.stamina +
                             (fighterB.isCut ? " | Cuts: " + fighterB.cuts : ""));
+
+                    // Update fighter stats live
+                    if (fighterConsumer != null) {
+                        fighterConsumer.accept(new Fighter[]{fighterA, fighterB});
+                    }
                 } catch (FightStoppedException e) {
                     fightStopped = true;
                     return;
@@ -142,8 +116,8 @@ public class Main {
             }
 
             // Check for stoppage
-            if (fighterA.health <= 0 || fighterA.bodyHealth <= 0 || fighterA.legHealth <= 0 ||
-                    fighterB.health <= 0 || fighterB.bodyHealth <= 0 || fighterB.legHealth <= 0) {
+            if (fighterA.health <= 0 || fighterA.bodyHealth <= 0 || fighterA.armHealth <= 0 || fighterA.legHealth <= 0 ||
+                    fighterB.health <= 0 || fighterB.bodyHealth <= 0 || fighterB.armHealth <= 0 || fighterB.legHealth <= 0) {
                 fightStopped = true;
                 break;
             }
@@ -165,6 +139,10 @@ public class Main {
             }
 
             round++;
+            int displayRound = round-1;
+            if (roundConsumer != null) {
+                roundConsumer.accept("Round: " + displayRound);
+            }
             TakeTurn.isClinch = false;
             TakeTurn.clinchPosition = ClinchPosition.FIFTY_FIFTY; // default starting position
             TakeTurn.clinchController = null;
@@ -192,9 +170,9 @@ public class Main {
             if (fighterAWins > fighterBWins) output.accept(fighterA.name + " wins! ===");
             else if (fighterBWins > fighterAWins) output.accept(fighterB.name + " wins! ===");
             else output.accept("Draw! ===");
-        } else if (fighterA.health <= 0 || fighterA.bodyHealth <= 0 || fighterA.legHealth <= 0) {
+        } else if (fighterA.health <= 0 || fighterA.bodyHealth <= 0 || fighterA.legHealth <= 0 || fighterA.armHealth <= 0) {
             output.accept(fighterB.name + " wins by KO/TKO! ===");
-        } else if (fighterB.health <= 0 || fighterB.bodyHealth <= 0 || fighterB.legHealth <= 0) {
+        } else if (fighterB.health <= 0 || fighterB.bodyHealth <= 0 || fighterB.legHealth <= 0 || fighterB.armHealth <= 0) {
             output.accept(fighterA.name + " wins by KO/TKO! ===");
         }
     }
@@ -209,9 +187,10 @@ public class Main {
         return RandomNumber.randomInt(totalStrength) <= fighterA.strength ? fighterA : fighterB;
     }
 
-    static class FightStoppedException extends RuntimeException { }
+    static class FightStoppedException extends RuntimeException {
+    }
 
     public static void main(String[] args) throws InterruptedException {
-        runFight(System.out::println, null, null, null);
+        runFight(System.out::println, null, null, null, null);
     }
 }
