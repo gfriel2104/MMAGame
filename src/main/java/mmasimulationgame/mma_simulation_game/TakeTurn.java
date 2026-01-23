@@ -72,94 +72,94 @@ public class TakeTurn {
                 double effectiveClinch = attacker.clinchSkill * staminaFactor;
 
                 if (effectiveTakedown > effectiveClinch) {
-                        // --- TAKEDOWN ATTEMPT LOGIC ---
-                        // Attacker power: takedownSkill + strength, scaled by stamina
-                        double attackPower = (attacker.takedownSkill * 0.7 + attacker.strength * 0.3) * staminaFactor;
-                        attackPower *= 0.95 + Math.random() * 0.1; // add randomness
+                    // --- TAKEDOWN ATTEMPT LOGIC ---
+                    // Attacker power: takedownSkill + strength, scaled by stamina
+                    double attackPower = (attacker.takedownSkill * 0.7 + attacker.strength * 0.3) * staminaFactor;
+                    attackPower *= 0.95 + Math.random() * 0.1; // add randomness
 
-                        // Defender block power: takedownDefSkill + strength, scaled by stamina
-                        double defenderStaminaFactor = Math.min(1.0, defender.stamina / (double) defender.cardio);
-                        double defensePower = (defender.takedownDefSkill * 0.6 + defender.strength * 0.4) * defenderStaminaFactor;
-                        defensePower *= 0.95 + Math.random() * 0.1;
+                    // Defender block power: takedownDefSkill + strength, scaled by stamina
+                    double defenderStaminaFactor = Math.min(1.0, defender.stamina / (double) defender.cardio);
+                    double defensePower = (defender.takedownDefSkill * 0.6 + defender.strength * 0.4) * defenderStaminaFactor;
+                    defensePower *= 0.95 + Math.random() * 0.1;
 
-                        // Roll outcome
-                        double successChance = attackPower / (attackPower + defensePower);  // ratio 0-1
-                        if (RandomNumber.randomDouble() <= successChance) {
-                            // Successful takedown
-                            output.accept(attacker.name + " takes " + defender.name + " down successfully!");
-                            isGround = true;
-                            groundPosition = GroundPosition.FULL_GUARD; // always start from FULL GUARD
-                            groundController = attacker; // attacker is dominant
+                    // Roll outcome
+                    double successChance = attackPower / (attackPower + defensePower);  // ratio 0-1
+                    if (RandomNumber.randomDouble() <= successChance) {
+                        // Successful takedown
+                        output.accept(attacker.name + " takes " + defender.name + " down successfully!");
+                        isGround = true;
+                        groundPosition = GroundPosition.FULL_GUARD; // always start from FULL GUARD
+                        groundController = attacker; // attacker is dominant
 
-                            // Clear clinch state
-                            isClinch = false;
-                            clinchPosition = ClinchPosition.FIFTY_FIFTY;
-                            clinchController = null;
+                        // Clear clinch state
+                        isClinch = false;
+                        clinchPosition = ClinchPosition.FIFTY_FIFTY;
+                        clinchController = null;
 
-                            // Stamina reduction
-                            Stamina.reduceStamina(attacker, 10 + RandomNumber.randomInt(5), "for successful takedown");
-                            Stamina.reduceStamina(defender, 10 + RandomNumber.randomInt(5), "for being taken down");
-                            return; // skip rest of takeTurn for this action
-                        } else {
-                            output.accept(defender.name + " blocks the takedown attempt by " + attacker.name + "!");
+                        // Stamina reduction
+                        Stamina.reduceStamina(attacker, 10 + RandomNumber.randomInt(5), "for successful takedown");
+                        Stamina.reduceStamina(defender, 10 + RandomNumber.randomInt(5), "for being taken down");
+                        return; // skip rest of takeTurn for this action
+                    } else {
+                        output.accept(defender.name + " blocks the takedown attempt by " + attacker.name + "!");
 
-                            if (!isGround) {
-                                // Attempt to convert failed shot into clinch
-                                if (resolveFailedTakedownToClinch(attacker, defender)) {
+                        if (!isGround) {
+                            // Attempt to convert failed shot into clinch
+                            if (resolveFailedTakedownToClinch(attacker, defender)) {
 
-                                    output.accept(attacker.name + " keeps hold and forces a clinch!");
+                                output.accept(attacker.name + " keeps hold and forces a clinch!");
 
-                                    isClinch = true;
-                                    isGround = false;
-                                    clinchPosition = ClinchPosition.FIFTY_FIFTY;
+                                isClinch = true;
+                                isGround = false;
+                                clinchPosition = ClinchPosition.FIFTY_FIFTY;
 
-                                    // Decide who controls the clinch
-                                    double attackerControl =
-                                            attacker.clinchSkill * (0.8 + Math.random() * 0.4);
-                                    double defenderControl =
-                                            defender.clinchSkill * (0.8 + Math.random() * 0.4);
+                                // Decide who controls the clinch
+                                double attackerControl =
+                                        attacker.clinchSkill * (0.8 + Math.random() * 0.4);
+                                double defenderControl =
+                                        defender.clinchSkill * (0.8 + Math.random() * 0.4);
 
-                                    clinchController =
-                                            attackerControl > defenderControl ? attacker : defender;
+                                clinchController =
+                                        attackerControl > defenderControl ? attacker : defender;
 
-                                    // Scramble stamina tax
-                                    Stamina.reduceStamina(attacker, 6 + RandomNumber.randomInt(4), "for chaining into clinch");
-                                    Stamina.reduceStamina(defender, 6 + RandomNumber.randomInt(4), "for defending takedown scramble");
+                                // Scramble stamina tax
+                                Stamina.reduceStamina(attacker, 6 + RandomNumber.randomInt(4), "for chaining into clinch");
+                                Stamina.reduceStamina(defender, 6 + RandomNumber.randomInt(4), "for defending takedown scramble");
 
-                                    return;
-                                }
+                                return;
                             }
-
-                            // Otherwise: clean defense → counter window
-                            Counters.attemptTakedownCounter(defender, attacker);
-
-                            // Stamina reduction
-                            Stamina.reduceStamina(attacker, 15 + RandomNumber.randomInt(5), "for failed takedown");
-                            Stamina.reduceStamina(defender, 6 + RandomNumber.randomInt(4), "for defending takedown");
-
-                            return;
                         }
 
+                        // Otherwise: clean defense → counter window
+                        Counters.attemptTakedownCounter(defender, attacker);
+
+                        // Stamina reduction
+                        Stamina.reduceStamina(attacker, 15 + RandomNumber.randomInt(5), "for failed takedown");
+                        Stamina.reduceStamina(defender, 6 + RandomNumber.randomInt(4), "for defending takedown");
+
+                        return;
+                    }
+
                 } else {
-                        // Attempt clinch (existing logic)
-                        double attackerClinch = attacker.clinchSkill * (0.6 + Math.random() * 0.8);
-                        double defenderClinch = defender.clinchSkill * (0.6 + Math.random() * 0.8);
+                    // Attempt clinch (existing logic)
+                    double attackerClinch = attacker.clinchSkill * (0.6 + Math.random() * 0.8);
+                    double defenderClinch = defender.clinchSkill * (0.6 + Math.random() * 0.8);
 
 
-                            if (attackerClinch > defenderClinch) {
-                                output.accept(attacker.name + " clinches " + defender.name + " successfully!");
-                                isClinch = true;
-                                clinchPosition = ClinchPosition.FIFTY_FIFTY;
-                                clinchController = null;
-                                return;
-                            } else {
-                                output.accept(attacker.name + " fails to clinch " + defender.name + "!");
-                                int staminaLoss = Math.max(1, (int) (5 * (100.0 / attacker.cardio)));
-                                Stamina.reduceStamina(attacker, staminaLoss, "for failed clinch");
-                                Counters.attemptCounter(defender, attacker);
-                                return;
+                    if (attackerClinch > defenderClinch) {
+                        output.accept(attacker.name + " clinches " + defender.name + " successfully!");
+                        isClinch = true;
+                        clinchPosition = ClinchPosition.FIFTY_FIFTY;
+                        clinchController = null;
+                        return;
+                    } else {
+                        output.accept(attacker.name + " fails to clinch " + defender.name + "!");
+                        int staminaLoss = Math.max(1, (int) (5 * (100.0 / attacker.cardio)));
+                        Stamina.reduceStamina(attacker, staminaLoss, "for failed clinch");
+                        Counters.attemptCounter(defender, attacker);
+                        return;
 
-                            }
+                    }
 
                 }
             } else {
@@ -299,7 +299,7 @@ public class TakeTurn {
                     output.accept(attacker.name + " " + fightEndingMessage);
                 }
             }
-        } else if (isClinch){
+        } else if (isClinch) {
             // -----------------------------
             // CLINCH TURN LOGIC
             // -----------------------------
@@ -633,40 +633,249 @@ public class TakeTurn {
             Fighter advantaged = groundController;
             Fighter disadvantaged = (groundController == attacker) ? defender : attacker;
 
-            // --- ADVANCE POSITION ---
-            double relativeSkill = (advantaged == attacker ? advantaged.grapplingSkill - disadvantaged.grapplingSkill
-                    : disadvantaged.grapplingSkill - advantaged.grapplingSkill);
-            double advanceChance = 0.4 + (relativeSkill / 200.0); // base 40%, scaled by skill difference
-            advanceChance = Math.min(0.9, Math.max(0.05, advanceChance)); // clamp 5% - 90%
+            // -----------------------------
+            // GROUND STAMINA DRAIN (POSITIONAL)
+            // -----------------------------
+            double topBaseDrain;
+            double bottomBaseDrain;
 
-            //IF ADVANCING POSITION
-            if (RandomNumber.randomDouble() <= advanceChance) {
-                switch (groundPosition) {
-                    case FULL_GUARD -> {
-                        groundPosition = GroundPosition.HALF_GUARD;
-                        output.accept(advantaged.name + " moves to HALF GUARD!");
-                    }
-                    case HALF_GUARD -> {
-                        groundPosition = GroundPosition.SIDE_CONTROL;
-                        output.accept(advantaged.name + " advances to SIDE CONTROL!");
-                    }
-                    case SIDE_CONTROL -> {
-                        groundPosition = GroundPosition.FULL_MOUNT;
-                        output.accept(advantaged.name + " moves to FULL MOUNT!");
-                    }
-                    case FULL_MOUNT -> {
-                        groundPosition = GroundPosition.BACK_CONTROL;
-                        output.accept(advantaged.name + " takes the BACK CONTROL!");
-                    }
-                    case BACK_CONTROL -> {
-                        // Already max position
-                    }
+            switch (groundPosition) {
+                case FULL_GUARD -> {
+                    topBaseDrain = 2.0;
+                    bottomBaseDrain = 4.5;
                 }
-                endTurn = true;
+                case HALF_GUARD -> {
+                    topBaseDrain = 2.5;
+                    bottomBaseDrain = 6.0;
+                }
+                case SIDE_CONTROL -> {
+                    topBaseDrain = 3.0;
+                    bottomBaseDrain = 7.5;
+                }
+                case FULL_MOUNT -> {
+                    topBaseDrain = 3.5;
+                    bottomBaseDrain = 9.0;
+                }
+                case BACK_CONTROL -> {
+                    topBaseDrain = 4.0;
+                    bottomBaseDrain = 11.0;
+                }
+                default -> {
+                    topBaseDrain = 2.0;
+                    bottomBaseDrain = 4.5;
+                }
             }
 
-            // --- DISADVANTAGED FIGHTER CAN REGRESS / STAND UP ---
-            if (!endTurn) {
+            // Cardio scaling (same philosophy as clinch)
+            double topCardioFactor = 100.0 / advantaged.cardio;
+            double bottomCardioFactor = 100.0 / disadvantaged.cardio;
+
+            // Grappling mitigation (better grapplers waste less energy)
+            double topSkillFactor = 1.0 - (advantaged.grapplingSkill / 200.0);
+            double bottomSkillFactor = 1.0 - (disadvantaged.grapplingSkill / 200.0);
+
+            // Clamp mitigation so it never trivializes drain
+            topSkillFactor = Math.max(0.6, topSkillFactor);
+            bottomSkillFactor = Math.max(0.6, bottomSkillFactor);
+
+            double groundDrainMultiplier = 1.7; // Increase overall ground stamina drain
+
+            // Final stamina costs
+            int topStaminaLoss = (int) Math.round(topBaseDrain * topCardioFactor * topSkillFactor * groundDrainMultiplier);
+            int bottomStaminaLoss = (int) Math.round(bottomBaseDrain * bottomCardioFactor * bottomSkillFactor * groundDrainMultiplier);
+            // Apply
+            Stamina.reduceStamina(advantaged, topStaminaLoss, "for controlling on the ground");
+            Stamina.reduceStamina(disadvantaged, bottomStaminaLoss, "for defending from bottom");
+
+            double topAdvanceMultiplier;
+            double bottomDefenseMultiplier;
+
+            switch (groundPosition) {
+                case FULL_GUARD -> {
+                    topAdvanceMultiplier = 1.0;
+                    bottomDefenseMultiplier = 1.0;
+                }
+                case HALF_GUARD -> {
+                    topAdvanceMultiplier = 1.1;
+                    bottomDefenseMultiplier = 1.2;
+                }
+                case SIDE_CONTROL -> {
+                    topAdvanceMultiplier = 1.25;
+                    bottomDefenseMultiplier = 1.45;
+                }
+                case FULL_MOUNT -> {
+                    topAdvanceMultiplier = 1.4;
+                    bottomDefenseMultiplier = 1.7;
+                }
+                case BACK_CONTROL -> {
+                    topAdvanceMultiplier = 1.6;
+                    bottomDefenseMultiplier = 2.0;
+                }
+                default -> {
+                    topAdvanceMultiplier = 1.0;
+                    bottomDefenseMultiplier = 1.0;
+                }
+            }
+
+            if (attacker == advantaged) {
+
+                // -----------------------------
+                // GROUND STRIKE DECISION
+                // -----------------------------
+                double strikeChance = 0.5 * (advantaged.punchSkill / 100.0)
+                        + 0.3 * (advantaged.aggressionTendency / 100.0);
+                boolean doStrike = RandomNumber.randomDouble() <= strikeChance;
+
+                if (doStrike) {
+                    boolean isPunch = RandomNumber.randomInt(100) <= advantaged.punchTendency;
+                    boolean targetHead = false;
+
+                    if (isPunch) targetHead = RandomNumber.randomInt(100) <= advantaged.headPunchTendency;
+
+                    double staminaModifier = (advantaged.stamina < advantaged.cardio / 4) ? 0.85 : 1.0;
+
+                    // Defender block incorporates defense and grappling skill (top fighter is advantaged)
+                    double defenderBlock = (defender.grapplingSkill * 0.3 + defender.defense * 0.4)
+                            * (0.8 + Math.random() * 0.4);
+                    double attackerPower = (advantaged.strength * 0.7 + advantaged.punchSkill * 0.3) * staminaModifier;
+
+                    boolean blocked = defenderBlock > attackerPower * 0.95;
+                    if (blocked) {
+                        output.accept(defender.name + " blocks the ground strike!");
+                        Stamina.reduceStamina(advantaged, 3, "for blocked ground strike");
+                        Stamina.reduceStamina(defender, 2, "for defending ground strike");
+                    } else {
+                        int damage = (int) (attackerPower * (0.15 + RandomNumber.randomInt(15) / 100.0));
+                        boolean crit = RandomNumber.randomInt(100) <= advantaged.punchSkill / 10;
+                        if (crit) damage *= 1.5;
+
+                        if (targetHead) defender.health -= damage;
+                        else defender.bodyHealth -= damage;
+
+                        output.accept(advantaged.name + " hits " +
+                                defender.name + (targetHead ? " with a head punch for " + damage + " damage": " with a body punch for " + damage + " damage"));
+
+                        Stamina.reduceStamina(advantaged, Math.max(3, damage / 3), "for ground striking");
+                        Stamina.reduceStamina(defender, Math.max(4, damage / 2), "from ground strikes");
+                    }
+
+                    endTurn = true; // only one action per turn
+                } else {
+                    // -----------------------------
+                    // GROUND ADVANCE / STALL DECISION
+                    // -----------------------------
+                    if (attacker == advantaged && !endTurn) {
+                        staminaFactor = advantaged.stamina / (double) advantaged.cardio;
+
+                        // Relative grappling skill (advantaged vs disadvantaged)
+                        double relativeSkill = advantaged.grapplingSkill - disadvantaged.grapplingSkill;
+
+                        // Position modifier for dominant top positions
+                        double positionModifier = 0.0;
+                        switch (groundPosition) {
+                            case FULL_GUARD -> positionModifier = 0.0;
+                            case HALF_GUARD -> positionModifier = 0.05;
+                            case SIDE_CONTROL -> positionModifier = 0.10;
+                            case FULL_MOUNT -> positionModifier = 0.20;
+                            case BACK_CONTROL -> positionModifier = 0.30; // top is already dominant
+                        }
+
+                        // Compute intent components (mirroring clinch logic)
+                        double stallIntent = 0.35 * (1 - staminaFactor) + 0.35 * Math.max(0, -relativeSkill) / 50.0 + 0.30 * positionModifier;
+                        double advanceIntent = 0.45 * (relativeSkill / 100.0) + 0.20 * staminaFactor + 0.10 * positionModifier;
+
+                        // Normalize
+                        // Bias top fighter toward advancing by boosting advanceIntent
+                        advanceIntent += 0.10 + 0.05 * staminaFactor; // more likely if fresh
+                        advanceIntent = Math.min(1.0, advanceIntent);
+                        stallIntent = 1.0 - advanceIntent;
+
+
+                        // Roll for decision
+                        double intentRoll = RandomNumber.randomDouble();
+                        boolean attemptAdvance = intentRoll <= advanceIntent;
+
+                        if (attemptAdvance) {
+                            // --- ATTEMPT TO ADVANCE POSITION ---
+                            switch (groundPosition) {
+                                case FULL_GUARD -> {
+                                    topAdvanceMultiplier = 1.0;
+                                    bottomDefenseMultiplier = 1.0;
+                                }
+                                case HALF_GUARD -> {
+                                    topAdvanceMultiplier = 1.1;
+                                    bottomDefenseMultiplier = 1.2;
+                                }
+                                case SIDE_CONTROL -> {
+                                    topAdvanceMultiplier = 1.25;
+                                    bottomDefenseMultiplier = 1.45;
+                                }
+                                case FULL_MOUNT -> {
+                                    topAdvanceMultiplier = 1.4;
+                                    bottomDefenseMultiplier = 1.7;
+                                }
+                                case BACK_CONTROL -> {
+                                    topAdvanceMultiplier = 1.6;
+                                    bottomDefenseMultiplier = 2.0;
+                                }
+                                default -> {
+                                    topAdvanceMultiplier = 1.0;
+                                    bottomDefenseMultiplier = 1.0;
+                                }
+                            }
+
+                            double successChance = 0.4 + (relativeSkill / 200.0); // skill-based success
+                            successChance = Math.min(0.9, Math.max(0.05, successChance));
+
+                            if (RandomNumber.randomDouble() <= successChance) {
+                                // Successful advance
+                                switch (groundPosition) {
+                                    case FULL_GUARD -> {
+                                        groundPosition = GroundPosition.HALF_GUARD;
+                                        output.accept(advantaged.name + " moves to HALF GUARD!");
+                                    }
+                                    case HALF_GUARD -> {
+                                        groundPosition = GroundPosition.SIDE_CONTROL;
+                                        output.accept(advantaged.name + " advances to SIDE CONTROL!");
+                                    }
+                                    case SIDE_CONTROL -> {
+                                        groundPosition = GroundPosition.FULL_MOUNT;
+                                        output.accept(advantaged.name + " moves to FULL MOUNT!");
+                                    }
+                                    case FULL_MOUNT -> {
+                                        groundPosition = GroundPosition.BACK_CONTROL;
+                                        output.accept(advantaged.name + " takes the BACK CONTROL!");
+                                    }
+                                    case BACK_CONTROL -> { /* Already max position */ }
+                                }
+
+                                int topAdvanceCost = (int) ((8.0 / advantaged.grapplingSkill + 5.0 / advantaged.cardio) * topAdvanceMultiplier * groundDrainMultiplier);
+                                int bottomAdvancedUponCost = (int) ((10.0 / disadvantaged.grapplingSkill + 6.0 / disadvantaged.cardio) * bottomDefenseMultiplier * groundDrainMultiplier);
+
+                                Stamina.reduceStamina(advantaged, topAdvanceCost, "for advancing ground position");
+                                Stamina.reduceStamina(disadvantaged, bottomAdvancedUponCost, "for being advanced on the ground");
+
+                            } else {
+                                // Failed advance → still costs some stamina
+                                int failedAdvanceCost = (int) ((6.0 / advantaged.grapplingSkill + 4.0 / advantaged.cardio) * topAdvanceMultiplier * groundDrainMultiplier);
+                                int successfulBlockCost = (int) ((5.0 / disadvantaged.grapplingSkill + 3.0 / disadvantaged.cardio) * bottomDefenseMultiplier * groundDrainMultiplier * 0.6);
+
+                                Stamina.reduceStamina(advantaged, failedAdvanceCost, "for failed ground advance");
+                                Stamina.reduceStamina(disadvantaged, successfulBlockCost, "for blocking ground advance");
+                                output.accept(advantaged.name + " attempts to advance but " + disadvantaged.name + " holds position.");
+                            }
+
+                            endTurn = true;
+
+                        } else {
+                            // --- STALL / HOLD POSITION ---
+                            output.accept(advantaged.name + " holds position on the ground.");
+                            endTurn = true;
+                        }
+
+                    }
+                }
+            } else {
                 double escapeBase = 0.2; // 20% base chance
                 double escapeModifier = 0.0;
                 switch (groundPosition) {
@@ -705,15 +914,107 @@ public class TakeTurn {
                             output.accept(disadvantaged.name + " stands up from the ground!");
                         }
                     }
+                    int topAdvanceCost = Math.max(
+                            2,
+                            (int) ((8.0 / advantaged.grapplingSkill + 5.0 / advantaged.cardio)
+                                    * topAdvanceMultiplier)
+                    );
+
+                    int bottomAdvancedUponCost = Math.max(
+                            3,
+                            (int) ((10.0 / disadvantaged.grapplingSkill + 6.0 / disadvantaged.cardio)
+                                    * bottomDefenseMultiplier)
+                    );
+
+                    Stamina.reduceStamina(disadvantaged, bottomAdvancedUponCost, "for advancing ground position");
+                    Stamina.reduceStamina(advantaged, topAdvanceCost, "for being advanced on the ground");
                     endTurn = true;
                 } else {
-                    output.accept(attacker.name + " keeps control on the ground!");
+                    staminaFactor = disadvantaged.stamina / (double) disadvantaged.cardio;
+
+                    // Relative grappling skill (bottom vs top)
+                    double relativeSkill = disadvantaged.grapplingSkill - advantaged.grapplingSkill;
+
+                    // Position modifier (more difficult positions reduce escape likelihood)
+                    double positionModifier = 0.0;
+                    switch (groundPosition) {
+                        case FULL_GUARD -> positionModifier = 0.0;       // easiest to work from
+                        case HALF_GUARD -> positionModifier = -0.05;
+                        case SIDE_CONTROL -> positionModifier = -0.10;
+                        case FULL_MOUNT -> positionModifier = -0.20;
+                        case BACK_CONTROL -> positionModifier = -0.30;  // hardest to escape
+                        default -> positionModifier = 0.0;
+                    }
+
+                    // Compute intents (mirror clinch logic)
+                    double stallIntent = 0.35 * (1 - staminaFactor) + 0.35 * Math.max(0, -relativeSkill) / 50.0 + 0.30 * positionModifier;
+                    double escapeIntent = 0.45 * (relativeSkill / 100.0) + 0.20 * staminaFactor + 0.10 * Math.max(0, -positionModifier);
+
+                    // Normalize
+                    // Bias bottom fighter toward escaping / advancing position
+                    escapeIntent += 0.10 + 0.05 * staminaFactor; // more likely if fresh
+                    escapeIntent = Math.min(1.0, escapeIntent);
+                    stallIntent = 1.0 - escapeIntent;
+
+
+                    // Roll for decision
+                    double intentRoll = RandomNumber.randomDouble();
+                    boolean attemptEscape = intentRoll <= escapeIntent;
+
+                    if (attemptEscape) {
+                        // --- ATTEMPT TO ESCAPE / REGRESS ---
+                        double escapeBaseChance = 0.2; // base chance
+                        switch (groundPosition) {
+                            case FULL_GUARD -> escapeModifier = 0.1;
+                            case HALF_GUARD -> escapeModifier = 0.05;
+                            case SIDE_CONTROL -> escapeModifier = 0.0;
+                            case FULL_MOUNT -> escapeModifier = -0.05;
+                            case BACK_CONTROL -> escapeModifier = -0.10;
+                            default -> escapeModifier = 0.0;
+                        }
+
+                        double successChance = escapeBaseChance + escapeModifier + relativeSkill / 200.0;
+                        successChance = Math.min(0.8, Math.max(0.05, successChance));
+
+                        if (RandomNumber.randomDouble() <= successChance) {
+                            // Successful escape / regression
+                            switch (groundPosition) {
+                                case HALF_GUARD -> { groundPosition = GroundPosition.FULL_GUARD; output.accept(disadvantaged.name + " regresses to FULL GUARD!"); }
+                                case SIDE_CONTROL -> { groundPosition = GroundPosition.HALF_GUARD; output.accept(disadvantaged.name + " escapes to HALF GUARD!"); }
+                                case FULL_MOUNT -> { groundPosition = GroundPosition.SIDE_CONTROL; output.accept(disadvantaged.name + " drops back to SIDE CONTROL!"); }
+                                case BACK_CONTROL -> { groundPosition = GroundPosition.FULL_MOUNT; output.accept(disadvantaged.name + " slips from BACK CONTROL to FULL MOUNT!"); }
+                                case FULL_GUARD -> { isGround = false; groundController = null; output.accept(disadvantaged.name + " stands up from the ground!"); }
+                            }
+
+                            int topCost = (int) ((8.0 / advantaged.grapplingSkill + 5.0 / advantaged.cardio) * topAdvanceMultiplier * groundDrainMultiplier);
+                            int bottomCost = (int) ((10.0 / disadvantaged.grapplingSkill + 6.0 / disadvantaged.cardio) * bottomDefenseMultiplier * groundDrainMultiplier);
+
+                            Stamina.reduceStamina(disadvantaged, bottomCost, "for successful escape or stand-up");
+                            Stamina.reduceStamina(advantaged, topCost, "for allowing bottom to escape");
+
+                        } else {
+                            // Failed escape / regression
+                            int failedEscapeCost = (int) ((6.0 / disadvantaged.grapplingSkill + 4.0 / disadvantaged.cardio) * bottomDefenseMultiplier * groundDrainMultiplier);
+                            int topResistCost = (int) ((5.0 / advantaged.grapplingSkill + 3.0 / advantaged.cardio) * topAdvanceMultiplier * groundDrainMultiplier * 0.6);
+
+                            Stamina.reduceStamina(disadvantaged, failedEscapeCost, "for failed ground escape");
+                            Stamina.reduceStamina(advantaged, topResistCost, "for resisting bottom's escape");
+
+                            output.accept(disadvantaged.name + " tries to escape but " + advantaged.name + " holds position.");
+                        }
+
+                        endTurn = true;
+
+                    } else {
+                        // --- HOLD / STALL ---
+                        output.accept(disadvantaged.name + " maintains position on the bottom.");
+                        endTurn = true;
+                    }
                 }
             }
-            if (endTurn) return; // skip rest of turn while on ground
         }
-        // END OF GROUND LOGIC
     }
+
 
     private static boolean resolveFailedTakedownToClinch(Fighter attacker, Fighter defender) {
 
