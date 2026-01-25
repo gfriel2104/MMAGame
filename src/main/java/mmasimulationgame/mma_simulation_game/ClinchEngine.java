@@ -23,6 +23,42 @@ public class ClinchEngine {
         }
     }
 
+    static boolean attemptClinchSkip(Fighter attacker, Fighter defender, RankedClinchPosition current, RankedClinchPosition target) {
+        int distance = target.rank - current.rank;
+        if (distance <= 1) return false; // normal progression only
+
+        // ---- Base difficulty by distance ----
+        double baseChance = switch (distance) {
+            case 2 -> 0.10;
+            case 3 -> 0.04;
+            case 4 -> 0.015;
+            case 5 -> 0.006;
+            case 6 -> 0.004; // miracle reversal
+            default -> 0.0;
+        };
+
+        // ---- Skill modifiers ----
+        double clinchFactor = attacker.clinchSkill / 100.0;
+        double strengthFactor = attacker.strength / 100.0;
+        double staminaFactor = attacker.stamina / (double) attacker.cardio;
+
+        double defenseFactor =
+                (defender.clinchSkill / 120.0) +
+                        (defender.strength / 140.0) +
+                        (defender.stamina / (double) defender.cardio * 0.6);
+
+        double finalChance =
+                baseChance *
+                        (0.6 + clinchFactor * 0.6) *
+                        (0.6 + strengthFactor * 0.5) *
+                        (0.5 + staminaFactor * 0.7) /
+                        (0.8 + defenseFactor);
+
+        finalChance = Math.min(finalChance, 0.12); // absolute hard cap
+
+        return RandomNumber.randomDouble() <= finalChance;
+    }
+
     static void ClinchTurn(Fighter attacker, Fighter defender) throws InterruptedException {
         boolean endTurn = false;
         TakeTurn.isGround = false;
@@ -339,9 +375,6 @@ public class ClinchEngine {
                     // -----------------------------
                     // POSITIONAL WORK (only if no strike was done)
                     // -----------------------------
-                    boolean attackerHasControl = (TakeTurn.clinchController == attacker);
-                    boolean defenderHasControl = (TakeTurn.clinchController == defender);
-
                     staminaFactor = attacker.stamina / (double) attacker.cardio;
 
                     // Determine intent
@@ -373,6 +406,49 @@ public class ClinchEngine {
                                 Stamina.reduceStamina(defender, 2, "for failing to disengage from the clinch");
                             }
                         } else {
+                            RankedClinchPosition current =
+                                    getRankedPosition(attacker, defender);
+
+                            // Only attempt skips if attacker wants to improve position
+                            for (int r = current.rank + 2; r <= RankedClinchPosition.ADVANTAGED_BACK_CONTROL.rank; r++) {
+                                RankedClinchPosition target = RankedClinchPosition.fromRank(r);
+
+                                if (target.rank <= current.rank) continue;
+                                if (target.rank - current.rank < 2) continue;
+
+                                if (attemptClinchSkip(attacker, defender, current, target)) {
+
+                                    output.accept(attacker.name + " EXPLODES into a dominant clinch transition!");
+
+                                    TakeTurn.clinchController = attacker;
+
+                                    switch (target) {
+                                        case ADVANTAGED_UNDERHOOKS ->
+                                                TakeTurn.clinchPosition = ClinchPosition.UNDERHOOKS;
+                                        case ADVANTAGED_CAGE_CONTROL ->
+                                                TakeTurn.clinchPosition = ClinchPosition.CAGE_CONTROL;
+                                        case ADVANTAGED_BACK_CONTROL ->
+                                                TakeTurn.clinchPosition = ClinchPosition.BACK_CONTROL;
+                                    }
+
+                                    Stamina.reduceStamina(attacker, 5 + RandomNumber.randomInt(5),
+                                            "for explosive clinch transition");
+
+                                    Stamina.reduceStamina(defender, 4 + RandomNumber.randomInt(6),
+                                            "from being overpowered in the clinch");
+
+                                    endTurn = true;
+                                    break;// IMPORTANT: skip normal progression
+                                }
+                            }
+                            if (endTurn) {
+                                return;
+                            }
+
+                            boolean attackerHasControl = (TakeTurn.clinchController == attacker);
+                            boolean defenderHasControl = (TakeTurn.clinchController == defender);
+
+
                             // Success: upgrade position
                             if (TakeTurn.clinchPosition == ClinchPosition.FIFTY_FIFTY) {
                                 TakeTurn.clinchController = attacker;
@@ -420,4 +496,29 @@ public class ClinchEngine {
             }
         }
     }
+
+
+    static RankedClinchPosition getRankedPosition(Fighter attacker, Fighter defender) {
+
+    if (TakeTurn.clinchController == attacker) {
+        return switch (TakeTurn.clinchPosition) {
+            case BACK_CONTROL -> RankedClinchPosition.ADVANTAGED_BACK_CONTROL;
+            case CAGE_CONTROL -> RankedClinchPosition.ADVANTAGED_CAGE_CONTROL;
+            case UNDERHOOKS -> RankedClinchPosition.ADVANTAGED_UNDERHOOKS;
+            case FIFTY_FIFTY -> RankedClinchPosition.FIFTY_FIFTY;
+        };
+    }
+
+    if (TakeTurn.clinchController == defender) {
+        return switch (TakeTurn.clinchPosition) {
+            case BACK_CONTROL -> RankedClinchPosition.DISADVANTAGED_BACK_CONTROL;
+            case CAGE_CONTROL -> RankedClinchPosition.DISADVANTAGED_CAGE_CONTROL;
+            case UNDERHOOKS -> RankedClinchPosition.DISADVANTAGED_UNDERHOOKS;
+            case FIFTY_FIFTY -> RankedClinchPosition.FIFTY_FIFTY;
+        };
+    }
+
+    return RankedClinchPosition.FIFTY_FIFTY;
+}
+
 }

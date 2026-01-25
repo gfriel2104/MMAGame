@@ -106,6 +106,45 @@ public class GroundEngine {
 
     }
 
+    static boolean attemptGroundSkip(Fighter attacker, Fighter defender, RankedGroundPosition current, RankedGroundPosition target) {
+        int distance = target.rank - current.rank;
+        if (distance <= 1) return false; // normal progression only
+
+        // ---- Base difficulty by distance ----
+        double baseChance = switch (distance) {
+            case 2 -> 0.10;
+            case 3 -> 0.04;
+            case 4 -> 0.02;
+            case 5 -> 0.015;
+            case 6 -> 0.010;
+            case 7 -> 0.008;
+            case 8 -> 0.006;
+            case 9 -> 0.004;// miracle reversal
+            default -> 0.0;
+        };
+
+        // ---- Skill modifiers ----
+        double grapplingFactor = attacker.grapplingSkill / 100.0;
+        double strengthFactor = attacker.strength / 100.0;
+        double staminaFactor = attacker.stamina / (double) attacker.cardio;
+
+        double defenseFactor =
+                (defender.grapplingSkill / 120.0) +
+                        (defender.strength / 140.0) +
+                        (defender.stamina / (double) defender.cardio * 0.6);
+
+        double finalChance =
+                baseChance *
+                        (0.6 + grapplingFactor * 0.6) *
+                        (0.6 + strengthFactor * 0.5) *
+                        (0.5 + staminaFactor * 0.7) /
+                        (0.8 + defenseFactor);
+
+        finalChance = Math.min(finalChance, 0.12); // absolute hard cap
+
+        return RandomNumber.randomDouble() <= finalChance;
+    }
+
     static void GroundTurn(Fighter attacker, Fighter defender, double staminaFactor) throws InterruptedException {
         TakeTurn.isClinch = false;
         boolean endTurn = false;
@@ -247,7 +286,12 @@ public class GroundEngine {
                 boolean isPunch = RandomNumber.randomInt(100) <= advantaged.punchTendency;
                 boolean targetHead = false;
 
-                if (isPunch) targetHead = RandomNumber.randomInt(100) <= advantaged.headPunchTendency;
+                if (TakeTurn.groundPosition == GroundPosition.FULL_MOUNT
+                        || TakeTurn.groundPosition == GroundPosition.BACK_CONTROL) {
+                    targetHead = true;
+                } else {
+                    targetHead = RandomNumber.randomInt(100) <= advantaged.headPunchTendency;
+                }
 
                 double staminaModifier = (advantaged.stamina < advantaged.cardio / 4) ? 0.85 : 1.0;
 
@@ -353,6 +397,48 @@ public class GroundEngine {
                     }
 
                     if (attemptAdvance) {
+                        RankedGroundPosition current =
+                                getRankedPosition(attacker, defender);
+
+                        // Only attempt skips if attacker wants to improve position
+                        for (int r = current.rank + 2; r <= RankedClinchPosition.ADVANTAGED_BACK_CONTROL.rank; r++) {
+                            RankedGroundPosition target = RankedGroundPosition.fromRank(r);
+
+                            if (target.rank <= current.rank) continue;
+                            if (target.rank - current.rank < 2) continue;
+
+                            if (attemptGroundSkip(attacker, defender, current, target)) {
+
+                                output.accept(attacker.name + " EXPLODES into a dominant clinch transition!");
+
+                                TakeTurn.clinchController = attacker;
+
+                                switch (target) {
+                                    case ADVANTAGED_FULL_GUARD ->
+                                            TakeTurn.groundPosition = GroundPosition.FULL_GUARD;
+                                    case ADVANTAGED_HALF_GUARD ->
+                                            TakeTurn.groundPosition = GroundPosition.HALF_GUARD;
+                                    case ADVANTAGED_SIDE_CONTROL ->
+                                            TakeTurn.groundPosition = GroundPosition.SIDE_CONTROL;
+                                    case ADVANTAGED_FULL_MOUNT ->
+                                            TakeTurn.groundPosition = GroundPosition.FULL_MOUNT;
+                                    case ADVANTAGED_BACK_CONTROL ->
+                                            TakeTurn.groundPosition = GroundPosition.BACK_CONTROL;
+                                }
+
+                                Stamina.reduceStamina(attacker, 5 + RandomNumber.randomInt(5),
+                                        "for explosive clinch transition");
+
+                                Stamina.reduceStamina(defender, 4 + RandomNumber.randomInt(6),
+                                        "from being overpowered in the clinch");
+
+                                endTurn = true;
+                                break;// IMPORTANT: skip normal progression
+                            }
+                        }
+                        if (endTurn) {
+                            return;
+                        }
                         // --- ATTEMPT TO ADVANCE POSITION ---
                         switch (TakeTurn.groundPosition) {
                             case FULL_GUARD -> {
@@ -663,5 +749,30 @@ public class GroundEngine {
         successChance *= 0.8;
 
         return RandomNumber.randomDouble() <= successChance;
+    }
+
+    static RankedGroundPosition getRankedPosition(Fighter attacker, Fighter defender) {
+
+        if (TakeTurn.groundController == attacker) {
+            return switch (TakeTurn.groundPosition) {
+                case FULL_GUARD -> RankedGroundPosition.ADVANTAGED_FULL_GUARD;
+                case HALF_GUARD -> RankedGroundPosition.ADVANTAGED_HALF_GUARD;
+                case SIDE_CONTROL -> RankedGroundPosition.ADVANTAGED_SIDE_CONTROL;
+                case FULL_MOUNT -> RankedGroundPosition.ADVANTAGED_FULL_MOUNT;
+                case BACK_CONTROL -> RankedGroundPosition.ADVANTAGED_BACK_CONTROL;
+            };
+        }
+
+        if (TakeTurn.groundController == defender) {
+            return switch (TakeTurn.groundPosition) {
+                case FULL_GUARD -> RankedGroundPosition.DISADVANTAGED_FULL_GUARD;
+                case HALF_GUARD -> RankedGroundPosition.DISADVANTAGED_HALF_GUARD;
+                case SIDE_CONTROL -> RankedGroundPosition.DISADVANTAGED_SIDE_CONTROL;
+                case FULL_MOUNT -> RankedGroundPosition.DISADVANTAGED_FULL_MOUNT;
+                case BACK_CONTROL -> RankedGroundPosition.DISADVANTAGED_BACK_CONTROL;
+            };
+        }
+
+        return RankedGroundPosition.ADVANTAGED_FULL_MOUNT;
     }
 }

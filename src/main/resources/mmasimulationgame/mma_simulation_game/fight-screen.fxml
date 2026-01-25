@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<BorderPane xmlns:fx="http://javafx.com/fxml"
+            fx:controller="mmasimulationgame.mma_simulation_game.FightController">
+
+    <!-- ================= TOP BANNER ================= -->
+    <top>
+        <VBox spacing="10" alignment="CENTER" style="-fx-background-color: #8b0000;">
+            <Label text="EVENT NAME"
+                   style="-fx-text-fill: white; -fx-font-size: 24px; -fx-font-weight: bold;"/>
+            <padding>
+                <Insets top="10" right="10" bottom="10" left="10"/>
+            </padding>
+
+            <Label text="EVENT NAME Main Event"
+                   style="-fx-background-color: #ded9c7; -fx-font-size: 14px;"/>
+            <padding>
+                <Insets top="10" right="10" bottom="10" left="10"/>
+            </padding>
+        </VBox>
+    </top>
+
+    <!-- ================= CENTER CONTENT ================= -->
+    <center>
+        <HBox spacing="30">
+            <padding>
+                <Insets top="20" right="20" bottom="20" left="20"/>
+            </padding>
+
+
+            <!-- ===== LEFT FIGHTER ===== -->
+            <VBox spacing="10" alignment="TOP_CENTER"
+                  style="-fx-background-color: #9bb7d4; -fx-padding: 10;">
+                <Label fx:id="fighterAName"
+                       text="Fighter A"
+                       style="-fx-font-weight: bold; -fx-font-size: 14px;"/>
+
+                <!-- Portrait placeholder -->
+                <ImageView fx:id="fighterAImage"
+                           fitWidth="140"
+                           fitHeight="160"
+                           preserveRatio="true"
+                           pickOnBounds="true"
+                           smooth="true">
+                    <image>
+                        <Image url="@images/fighterA.png"/>
+                    </image>
+                </ImageView>
+
+                <TextArea fx:id="fighterAStats"
+                          prefRowCount="8"
+                          editable="false"/>
+            </VBox>
+
+            <!-- ===== CENTER INFO ===== -->
+            <VBox spacing="15" alignment="TOP_CENTER">
+
+                <VBox spacing="5" alignment="CENTER"
+                      style="-fx-background-color: #ded9c7; -fx-padding: 10;">
+                    <Label text="Round"/>
+                    <TextArea fx:id="roundInfo"
+                              prefRowCount="3"
+                              editable="false"
+                    style="-fx-text-fill: red; -fx-font-size: 18px;"/>
+
+                </VBox>
+
+                <VBox spacing="5" alignment="CENTER"
+                      style="-fx-background-color: #ded9c7; -fx-padding: 10;">
+                    <Label text="Time Remaining"/>
+                    <Label fx:id="Time"
+                           text="05:00"
+                           style="-fx-text-fill: red; -fx-font-size: 18px;"/>
+                </VBox>
+
+                <TextArea fx:id="fightText"
+                          prefWidth="380"
+                          prefHeight="220"
+                          wrapText="true"
+                          editable="false"/>
+
+                <Button text="FIGHT!"
+                        onAction="#onFightButtonClick"
+                        style="-fx-font-size: 16px;"/>
+            </VBox>
+
+            <!-- ===== RIGHT FIGHTER ===== -->
+            <VBox spacing="10" alignment="TOP_CENTER"
+                  style="-fx-background-color: #d99b9b; -fx-padding: 10;">
+                <Label fx:id="fighterBName"
+                       text="Fighter B"
+                       style="-fx-font-weight: bold; -fx-font-size: 14px;"/>
+
+                <!-- Portrait placeholder -->
+                <ImageView fx:id="fighterBImage"
+                           fitWidth="140"
+                           fitHeight="160"
+                           preserveRatio="true"
+                           pickOnBounds="true"
+                           smooth="true">
+                    <image>
+                        <Image url="@images/fighterB.png"/>
+                    </image>
+                </ImageView>
+
+
+                <TextArea fx:id="fighterBStats"
+                          prefRowCount="8"
+                          editable="false"/>
+            </VBox>
+
+        </HBox>
+    </center>
+
+    <!-- ================= BOTTOM CONTROLS ================= -->
+    <bottom>
+        <HBox spacing="40"
+              alignment="CENTER"
+              style="-fx-background-color: #6b0000;">
+            <padding>
+                <Insets top="10" right="10" bottom="10" left="10"/>
+            </padding>
+
+            <Button text="RETURN TO START"/>
+            <Button text="START TIMER"/>
+            <Button text="PREVIOUS"/>
+            <Button text="NEXT"/>
+            <Button text="SKIP TO END"/>
+
+        </HBox>
+    </bottom>
+
+</BorderPane>
