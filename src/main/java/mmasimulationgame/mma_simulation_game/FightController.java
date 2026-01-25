@@ -22,13 +22,14 @@ public class FightController {
             // --- Top-heavy submission fighter ---
             fighterA = new Fighter(
                     "Ground Master",
-                    10, 10, 40, 90, 90, 0, 90,  // punchSkill, kickSkill, clinchSkill, grapplingSkill, takedownSkill, takedownDefSkill, submissionSkill
-                    50,                           // defense
-                    500, 250, 250, 250,           // health, bodyHealth, legHealth, armHealth
-                    500, 60, 70, 100,             // stamina, speed, strength, cardio
-                    10, 5, 5, 5,                  // punchTendency, headPunchTendency, highKickTendency, bodyKickTendency
-                    80, 80,                        // aggressionTendency, wrestleTendency
-                    0.0                            // controlTime
+                    10, 10, 40, 90, 90, 0, 90,
+                    50,
+                    500, 250, 250, 250,
+                    500, 60, 70, 100,
+                    10, 5, 5, 5,
+                    80, 80,
+                    0.0,
+                    0
             );
 
             // --- Bottom-specialist / escape artist ---
@@ -40,7 +41,8 @@ public class FightController {
                     500, 55, 65, 100,              // stamina, speed, strength, cardio
                     10, 5, 5, 5,                   // punchTendency, headPunchTendency, highKickTendency, bodyKickTendency
                     40, 90,                         // aggressionTendency, wrestleTendency
-                    0.0                             // controlTime
+                    0.0,
+                    0
             );
         }
 

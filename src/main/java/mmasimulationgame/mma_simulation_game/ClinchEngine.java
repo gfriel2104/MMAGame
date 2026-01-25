@@ -289,7 +289,25 @@ public class ClinchEngine {
                         output.accept(defender.name + " is OUT ON THEIR FEET!");
                     } else if (crit) damage = (int) (basePower * (0.3 + RandomNumber.randomInt(40) / 100.0));
 
-                    if (targetHead) defender.health -= damage;
+                    if (targetHead) {
+                        defender.health -= damage;
+                        if (targetHead) {
+                            if (!defender.isCut) {
+                                int cutDamage = damage / 25;
+                                defender.lacerationResistance -= cutDamage;
+                                if (defender.lacerationResistance < 0) defender.lacerationResistance = 0;
+                                int cutRoll = RandomNumber.randomInt(100);
+                                if (cutRoll > defender.lacerationResistance) {
+                                    defender.isCut = true;
+                                    output.accept(defender.name + " has been CUT!");
+                                }
+                            } else {
+                                int cutDamage = damage / 10;
+                                defender.cuts -= cutDamage;
+                                if (defender.cuts < 0) defender.cuts = 0;
+                            }
+                        }
+                    }
                     else if (isLegKick) defender.legHealth -= damage;
                     else defender.bodyHealth -= damage;
 

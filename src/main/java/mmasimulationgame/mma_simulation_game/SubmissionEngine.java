@@ -291,6 +291,8 @@ public class SubmissionEngine {
                     target.oxygen -= oxygenReduction;
                     target.oxygen = Math.max(0.0, target.oxygen);
 
+                    // Track choke effectiveness for judging
+                    TakeTurn.submissionAttacker.oxygenDepleted = TakeTurn.submissionAttacker.oxygenDepleted + oxygenReduction;
 
                     output.accept(target.name + "'s oxygen drops to " + (int) target.oxygen + "!");
 

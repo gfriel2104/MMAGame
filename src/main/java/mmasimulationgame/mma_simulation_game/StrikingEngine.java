@@ -166,6 +166,22 @@ public class StrikingEngine {
             if (defender.rockedTurns > 0 && --defender.rockedTurns == 0)
                 output.accept(defender.name + " " + recoveredMessages.getRandomMessage());
 
+            if (targetHead) {
+                if (!defender.isCut) {
+                    int cutDamage = damage / 25;
+                    defender.lacerationResistance -= cutDamage;
+                    if (defender.lacerationResistance < 0) defender.lacerationResistance = 0;
+                    int cutRoll = RandomNumber.randomInt(100);
+                    if (cutRoll > defender.lacerationResistance) {
+                        defender.isCut = true;
+                        output.accept(defender.name + " has been CUT!");
+                    }
+                } else {
+                    int cutDamage = damage / 10;
+                    defender.cuts -= cutDamage;
+                    if (defender.cuts < 0) defender.cuts = 0;
+                }
+            }
             if (defender.health <= 0 || defender.bodyHealth <= 0 || defender.legHealth <= 0 || defender.cuts <= 0)
                 fightEnding = true;
             return;

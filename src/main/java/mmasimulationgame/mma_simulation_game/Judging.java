@@ -6,7 +6,8 @@ public class Judging {
                                      int fighterAStartHealth, int fighterAStartBody, int fighterAStartLeg, int fighterAStartCuts,
                                      int fighterBStartHealth, int fighterBStartBody, int fighterBStartLeg, int fighterBStartCuts,
                                      int[] fighterAScores, int[] fighterBScores,
-                                     double fighterAControlTime, double fighterBControlTime) {
+                                     double fighterAControlTime, double fighterBControlTime,
+                                     double fighterAOxygenDealt, double fighterBOxygenDealt) {
 
         for (int judgeNumber = 0; judgeNumber < 3; judgeNumber++) {
 
@@ -24,6 +25,18 @@ public class Judging {
                             ((fighterBStartBody - fighterB.bodyHealth) - (fighterAStartBody - fighterA.bodyHealth)) +
                             ((fighterBStartLeg - fighterB.legHealth) - (fighterAStartLeg - fighterA.legHealth)) +
                             0.5 * ((fighterBStartCuts - fighterB.cuts) - (fighterAStartCuts - fighterA.cuts));
+
+            double fighterAOxygenDamage =
+                    fighterA.oxygenDepleted - fighterAOxygenDealt;
+
+            double fighterBOxygenDamage =
+                    fighterB.oxygenDepleted - fighterBOxygenDealt;
+
+            // Oxygen damage difference (A positive = A was more effective)
+            double oxygenDiff = fighterAOxygenDamage - fighterBOxygenDamage;
+
+            // Fold into damage diff
+            diff += chokeDamageScore(oxygenDiff);
 
             // --- Factor rocked moments ---
             double rockedImpact = 10; // each rocked turn counts as +10 effective damage
@@ -66,5 +79,10 @@ public class Judging {
             fighterAScores[judgeNumber] += fighterAScore;
             fighterBScores[judgeNumber] += fighterBScore;
         }
+    }
+
+    private static double chokeDamageScore(double chokeDamage) {
+        // Roughly: 100 oxygen damage ≈ meaningful but not dominant
+        return chokeDamage * 0.05;
     }
 }

@@ -56,6 +56,9 @@ public class Main {
             int fighterBStartArm = fighterB.armHealth;
             int fighterBStartCuts = fighterB.cuts;
 
+            double fighterAOxygenDealtStart = fighterA.oxygenDepleted;
+            double fighterBOxygenDealtStart = fighterB.oxygenDepleted;
+
             TakeTurn.inSubmission = false;
             TakeTurn.submissionAttacker = null;
             TakeTurn.submissionDefender = null;
@@ -154,7 +157,8 @@ public class Main {
                         fighterAStartHealth, fighterAStartBody, fighterAStartLeg, fighterAStartCuts,
                         fighterBStartHealth, fighterBStartBody, fighterBStartLeg, fighterBStartCuts,
                         fighterAScores, fighterBScores,
-                        fighterA.controlTime, fighterB.controlTime);
+                        fighterA.controlTime, fighterB.controlTime,
+                        fighterAOxygenDealtStart, fighterBOxygenDealtStart);
             } else {
                 output.accept("\n=== Fight ended by stoppage! ===");
             }

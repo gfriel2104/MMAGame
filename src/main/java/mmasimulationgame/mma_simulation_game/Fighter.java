@@ -22,6 +22,8 @@ public class Fighter {
 
     double controlTime;
 
+    double oxygenDepleted;
+
     // --- CUT MECHANIC ---
     int lacerationResistance = 70;
     double oxygen = 100;
@@ -37,8 +39,9 @@ public class Fighter {
             int highKickTendency, int bodyKickTendency,
             int aggressionTendency,
             int wrestleTendency,
-            double controlTime) {
+            double controlTime, double oxygenDepleted) {
 
+        this.oxygenDepleted = oxygenDepleted;
         this.name = name;
         this.punchSkill = punchSkill;
         this.kickSkill = kickSkill;
