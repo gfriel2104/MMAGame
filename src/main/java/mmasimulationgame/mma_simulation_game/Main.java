@@ -32,8 +32,8 @@ public class Main {
         int[] fighterBScores = new int[3];
 
         // Loop for each round
-        while ((fighterA.health > 0 && fighterA.bodyHealth > 0 && fighterA.armHealth > 0 && fighterA.legHealth > 0 && fighterA.cuts > 0) &&
-                (fighterB.health > 0 && fighterB.bodyHealth > 0 && fighterB.armHealth > 0&& fighterB.legHealth > 0 && fighterB.cuts > 0) &&
+        while ((fighterA.health > 0 && fighterA.bodyHealth > 0 && fighterA.armHealth > 0 && fighterA.legHealth > 0 && fighterA.cuts > 0 && fighterA.oxygen > 0) &&
+                (fighterB.health > 0 && fighterB.bodyHealth > 0 && fighterB.armHealth > 0 && fighterB.legHealth > 0 && fighterB.cuts > 0 && fighterB.oxygen > 0) &&
                 round <= 3) {
             // Reset round timer
             roundTime = 4.0 + (Math.random() * 11.0);
@@ -53,15 +53,20 @@ public class Main {
             int fighterBStartHealth = fighterB.health;
             int fighterBStartBody = fighterB.bodyHealth;
             int fighterBStartLeg = fighterB.legHealth;
-            int fighterBStartArm = fighterA.armHealth;
+            int fighterBStartArm = fighterB.armHealth;
             int fighterBStartCuts = fighterB.cuts;
+
+            TakeTurn.inSubmission = false;
+            TakeTurn.submissionAttacker = null;
+            TakeTurn.submissionDefender = null;
+            TakeTurn.submissionType = null;
 
             output.accept(String.format("\n=== Round %d Begins ===\n", round));
 
             // Loop for each turn in the round
             while (roundTime < 300.0 &&
-                    fighterA.health > 0 && fighterA.bodyHealth > 0 && fighterA.armHealth > 0 && fighterA.legHealth > 0 && fighterA.cuts > 0 &&
-                    fighterB.health > 0 && fighterB.bodyHealth > 0 && fighterB.armHealth > 0 && fighterB.legHealth > 0 && fighterB.cuts > 0) {
+                    fighterA.health > 0 && fighterA.bodyHealth > 0 && fighterA.armHealth > 0 && fighterA.legHealth > 0 && fighterA.cuts > 0 && fighterA.oxygen > 0 &&
+                    fighterB.health > 0 && fighterB.bodyHealth > 0 && fighterB.armHealth > 0 && fighterB.legHealth > 0 && fighterB.cuts > 0 && fighterB.oxygen > 0) {
 
                 output.accept(String.format("\nTurn %d | Round %d | Time %02d:%02d\n", turn, round,
                         (int) (roundTime / 60), (int) (roundTime % 60)));
@@ -92,18 +97,34 @@ public class Main {
 
 
                     output.accept("--------------------");
-                    output.accept(fighterA.name + " Health: " + fighterA.health +
+                    // Fighter A stats
+                    String fighterAStats = fighterA.name + " Health: " + fighterA.health +
                             " | Body: " + fighterA.bodyHealth +
                             " | Arm: " + fighterA.armHealth +
                             " | Leg: " + fighterA.legHealth +
                             " | Stamina: " + fighterA.stamina +
-                            (fighterA.isCut ? " | Cuts: " + fighterA.cuts : ""));
-                    output.accept(fighterB.name + " Health: " + fighterB.health +
+                            (fighterA.isCut ? " | Cuts: " + fighterA.cuts : "");
+
+                    // Only show Oxygen if a choke submission is active and this fighter is being choked
+                    if (TakeTurn.inChokeSubmission && TakeTurn.submissionDefender == fighterA) {
+                        fighterAStats += " | Oxygen: " + (int) fighterA.oxygen + "/100";
+                    }
+                    output.accept(fighterAStats);
+
+                    // Fighter B stats
+                    String fighterBStats = fighterB.name + " Health: " + fighterB.health +
                             " | Body: " + fighterB.bodyHealth +
                             " | Arm: " + fighterB.armHealth +
                             " | Leg: " + fighterB.legHealth +
                             " | Stamina: " + fighterB.stamina +
-                            (fighterB.isCut ? " | Cuts: " + fighterB.cuts : ""));
+                            (fighterB.isCut ? " | Cuts: " + fighterB.cuts : "");
+
+                    // Only show Oxygen if a choke submission is active and this fighter is being choked
+                    if (TakeTurn.inChokeSubmission && TakeTurn.submissionDefender == fighterB) {
+                        fighterBStats += " | Oxygen: " + (int) fighterB.oxygen + "/100";
+                    }
+                    output.accept(fighterBStats);
+
 
                     // Update fighter stats live
                     if (fighterConsumer != null) {
@@ -116,8 +137,8 @@ public class Main {
             }
 
             // Check for stoppage
-            if (fighterA.health <= 0 || fighterA.bodyHealth <= 0 || fighterA.armHealth <= 0 || fighterA.legHealth <= 0 ||
-                    fighterB.health <= 0 || fighterB.bodyHealth <= 0 || fighterB.armHealth <= 0 || fighterB.legHealth <= 0) {
+            if (fighterA.health <= 0 || fighterA.bodyHealth <= 0 || fighterA.armHealth <= 0 || fighterA.legHealth <= 0 || fighterA.cuts <= 0 || fighterA.oxygen <= 0 ||
+                    fighterB.health <= 0 || fighterB.bodyHealth <= 0 || fighterB.armHealth <= 0 || fighterB.legHealth <= 0 || fighterB.cuts <= 0 || fighterB.oxygen <= 0) {
                 fightStopped = true;
                 break;
             }
@@ -170,12 +191,22 @@ public class Main {
             if (fighterAWins > fighterBWins) output.accept(fighterA.name + " wins! ===");
             else if (fighterBWins > fighterAWins) output.accept(fighterB.name + " wins! ===");
             else output.accept("Draw! ===");
+        } else if (TakeTurn.inSubmission && (fighterA.health <= 0 || fighterA.bodyHealth <= 0 || fighterA.legHealth <= 0 || fighterA.armHealth <= 0)) {
+            output.accept(fighterB.name + " wins by submission! ===");
+        } else if (TakeTurn.inSubmission && (fighterB.health <= 0 || fighterB.bodyHealth <= 0 || fighterB.legHealth <= 0 || fighterB.armHealth <= 0)) {
+            output.accept(fighterA.name + " wins by submission! ===");
         } else if (fighterA.health <= 0 || fighterA.bodyHealth <= 0 || fighterA.legHealth <= 0 || fighterA.armHealth <= 0) {
             output.accept(fighterB.name + " wins by KO/TKO! ===");
         } else if (fighterB.health <= 0 || fighterB.bodyHealth <= 0 || fighterB.legHealth <= 0 || fighterB.armHealth <= 0) {
             output.accept(fighterA.name + " wins by KO/TKO! ===");
+        } else if (fighterA.cuts <= 0) {
+            output.accept(fighterB.name + " wins by Doctor's Stoppage! ===");
+        } else if (fighterA.cuts <= 0) {
+            output.accept(fighterA.name + " wins by Doctor's Stoppage! ===");
         }
+
     }
+
 
     // ---------- Utility ----------
     private static Fighter decideStrikingTurn(Fighter fighterA, Fighter fighterB, int totalSpeed) {

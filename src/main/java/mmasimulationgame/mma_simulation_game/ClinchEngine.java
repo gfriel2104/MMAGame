@@ -27,6 +27,29 @@ public class ClinchEngine {
         boolean endTurn = false;
         TakeTurn.isGround = false;
 
+        // -----------------------------
+        // DECIDE IF ATTEMPT SUBMISSION
+        // -----------------------------
+        if (attacker == TakeTurn.clinchController) {
+            double baseChance = 0.05; // submissions are relatively rare
+            double skillFactor = TakeTurn.clinchController.submissionSkill / 200.0;
+            double staminaFactorChance = TakeTurn.clinchController.stamina / (double) TakeTurn.clinchController.cardio * 0.05;
+            double opponentFactor = (defender.submissionSkill / 200.0) + (defender.stamina / (double) defender.cardio * 0.05);
+
+            double submissionChance = baseChance + skillFactor + staminaFactorChance - opponentFactor;
+
+            // clamp between 5% and 30%
+            submissionChance = Math.max(0.05, Math.min(0.3, submissionChance));
+
+            if (RandomNumber.randomDouble() <= submissionChance) {
+                // Fighter goes for submission
+                output.accept(attacker.name + " goes for a clinch submission attempt!");
+                    SubmissionEngine.chooseSubmission(attacker, defender);
+                endTurn = true;
+                return;
+            }
+        }
+
         // compute relative clinch for both retention and positional work
         double relativeClinch = attacker.clinchSkill - defender.clinchSkill;
         if (TakeTurn.clinchController == attacker) relativeClinch = attacker.clinchSkill - defender.clinchSkill;
@@ -193,6 +216,9 @@ public class ClinchEngine {
         if (!endTurn && TakeTurn.isClinch) {
 
             boolean clinchStrike = RandomNumber.randomInt(100) <= attacker.aggressionTendency;
+            if (TakeTurn.clinchPosition == ClinchPosition.BACK_CONTROL) {
+                clinchStrike = true;
+            }
 
             if (clinchStrike) {
                 // -----------------------------

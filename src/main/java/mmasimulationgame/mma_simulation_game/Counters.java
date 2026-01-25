@@ -234,64 +234,82 @@ public class Counters {
     static void attemptTakedownCounterStrike(Fighter defender, Fighter attacker)
             throws InterruptedException {
 
-        // Base chance for a counter knee
-        double staminaFactor = defender.stamina / defender.cardio;
-        // Rare version
-        double counterChance =
-                5                     // base chance much lower
-                        + (defender.kickSkill - attacker.takedownSkill) * 0.2  // smaller modifier
-                        + (staminaFactor * 10);                               // smaller stamina influence
+        double baseChance = 0.05; // submissions are relatively rare
+        double skillFactor = defender.submissionSkill / 200.0;
+        double staminaFactorChance = defender.stamina / (double) defender.cardio * 0.05;
+        double opponentFactor = (attacker.submissionSkill / 200.0) + (attacker.stamina / (double) attacker.cardio * 0.05);
 
-        counterChance = Math.max(1, Math.min(15, counterChance)); // max 15% chance
+        double submissionChance = baseChance + skillFactor + staminaFactorChance - opponentFactor;
 
-        if (RandomNumber.randomInt(100) > counterChance) {
-            return; // No counter opportunity
-        }
+        // clamp between 5% and 30%
+        submissionChance = Math.max(0.05, Math.min(0.3, submissionChance));
 
-        // --- KNEE COUNTER ---
-        double staminaModifier = 1.0;
-        if (defender.stamina < defender.cardio / 4) staminaModifier = 0.8;
-
-        int attackSkill = (int) (defender.kickSkill * staminaModifier);
-        int basePower = (int) ((defender.strength * 1.3) + attackSkill);
-
-        int damage = (int) (basePower * (0.35 + Math.random() * 0.35) * 1.6);
-
-        attacker.health -= damage;
-
-        Stamina.reduceStamina(defender, 10, "for landing a counter knee");
-        Stamina.reduceStamina(attacker, 12, "from eating a counter knee");
-
-        output.accept(defender.name +
-                " COUNTERS the takedown with a BRUTAL knee to the face for "
-                + damage + " damage!");
-
-        // --- CUT LOGIC (HEAD STRIKE) ---
-        if (!attacker.isCut) {
-            int cutDamage = damage / 20;
-            attacker.lacerationResistance -= cutDamage;
-            if (attacker.lacerationResistance < 0)
-                attacker.lacerationResistance = 0;
-
-            if (RandomNumber.randomInt(100) > attacker.lacerationResistance) {
-                attacker.isCut = true;
-                output.accept(attacker.name + " has been CUT by the knee!");
-            }
+        if (RandomNumber.randomDouble() <= submissionChance) {
+            // Fighter goes for submission
+            output.accept(defender.name + " goes for a counter submission attempt!");
+            SubmissionEngine.chooseSubmission(defender, attacker);
+            boolean endTurn = true;
+            return;
         } else {
-            attacker.cuts -= damage / 8;
-            if (attacker.cuts <= 0) {
-                output.accept(attacker.name + " is bleeding badly!");
-                output.accept(defender.name + " wins by Doctor's Stoppage! ===");
+
+            // Base chance for a counter knee
+            double staminaFactor = defender.stamina / defender.cardio;
+            // Rare version
+            double counterChance =
+                    5                     // base chance much lower
+                            + (defender.kickSkill - attacker.takedownSkill) * 0.2  // smaller modifier
+                            + (staminaFactor * 10);                               // smaller stamina influence
+
+            counterChance = Math.max(1, Math.min(15, counterChance)); // max 15% chance
+
+            if (RandomNumber.randomInt(100) > counterChance) {
+                return; // No counter opportunity
+            }
+
+            // --- KNEE COUNTER ---
+            double staminaModifier = 1.0;
+            if (defender.stamina < defender.cardio / 4) staminaModifier = 0.8;
+
+            int attackSkill = (int) (defender.kickSkill * staminaModifier);
+            int basePower = (int) ((defender.strength * 1.3) + attackSkill);
+
+            int damage = (int) (basePower * (0.35 + Math.random() * 0.35) * 1.6);
+
+            attacker.health -= damage;
+
+            Stamina.reduceStamina(defender, 10, "for landing a counter knee");
+            Stamina.reduceStamina(attacker, 12, "from eating a counter knee");
+
+            output.accept(defender.name +
+                    " COUNTERS the takedown with a BRUTAL knee to the face for "
+                    + damage + " damage!");
+
+            // --- CUT LOGIC (HEAD STRIKE) ---
+            if (!attacker.isCut) {
+                int cutDamage = damage / 20;
+                attacker.lacerationResistance -= cutDamage;
+                if (attacker.lacerationResistance < 0)
+                    attacker.lacerationResistance = 0;
+
+                if (RandomNumber.randomInt(100) > attacker.lacerationResistance) {
+                    attacker.isCut = true;
+                    output.accept(attacker.name + " has been CUT by the knee!");
+                }
+            } else {
+                attacker.cuts -= damage / 8;
+                if (attacker.cuts <= 0) {
+                    output.accept(attacker.name + " is bleeding badly!");
+                    output.accept(defender.name + " wins by Doctor's Stoppage! ===");
+                    throw new Main.FightStoppedException();
+                }
+            }
+
+            // --- FIGHT END CHECK ---
+            if (attacker.health <= 0) {
+                output.accept(attacker.name + " has been KO’d!");
+                output.accept(defender.name + " wins by KO/TKO! ===");
                 throw new Main.FightStoppedException();
             }
         }
-
-        // --- FIGHT END CHECK ---
-        if (attacker.health <= 0) {
-            output.accept(attacker.name + " has been KO’d!");
-            output.accept(defender.name + " wins by KO/TKO! ===");
-            throw new Main.FightStoppedException();
-        }
     }
-
 }

@@ -18,17 +18,23 @@ public class Judging {
             double baseDominantThreshold = 120;
 
             // --- Damage diff calculation ---
+            // --- Calculate damage diff as before ---
             double diff =
                     ((fighterBStartHealth - fighterB.health) - (fighterAStartHealth - fighterA.health)) +
                             ((fighterBStartBody - fighterB.bodyHealth) - (fighterAStartBody - fighterA.bodyHealth)) +
                             ((fighterBStartLeg - fighterB.legHealth) - (fighterAStartLeg - fighterA.legHealth)) +
                             0.5 * ((fighterBStartCuts - fighterB.cuts) - (fighterAStartCuts - fighterA.cuts));
 
-            // --- Control time difference (already weighted per turn) ---
+            // --- Factor rocked moments ---
+            double rockedImpact = 10; // each rocked turn counts as +10 effective damage
+            diff += rockedImpact * (fighterB.rockedTurns - fighterA.rockedTurns);
+
+            // --- Control time difference remains ---
             double controlTimeDiff = fighterAControlTime - fighterBControlTime;
 
-            // Weight control lightly relative to damage
+            // --- Combine for adjusted difference ---
             double adjustedDiff = diff * noiseFactor * decisiveness + controlTimeDiff * 0.5;
+
 
             double effectiveCloseThreshold = baseCloseThreshold / decisiveness;
             double effectiveDominantThreshold = baseDominantThreshold * dominanceSensitivity * 1.3; // higher → rarer 10-8

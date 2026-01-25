@@ -1,7 +1,5 @@
 package mmasimulationgame.mma_simulation_game;
 
-import static mmasimulationgame.mma_simulation_game.Main.output;
-
 // ---------- Turn Logic ----------
 public class TakeTurn {
     static boolean isClinch = false;
@@ -10,9 +8,14 @@ public class TakeTurn {
     static boolean isGround = false;
     static GroundPosition groundPosition = GroundPosition.FULL_GUARD; // default starting position
     static Fighter groundController = null; // fighter in dominant ground position
-    static boolean inSubmission = false;
-    static Submission submissionPosition = null;
+    static boolean inLimbSubmission = false;
+    static LimbSubmission limbSubmissionPosition = null;
+    static boolean inChokeSubmission = false;
+    static ChokeSubmission chokeSubmissionPosition = null;
     static Fighter submissionAttacker = null;
+    public static Object submissionType;
+    public static boolean inSubmission = false;
+    public static Fighter submissionDefender = null;
 
     public static void takeTurn(Fighter attacker, Fighter defender, double deltaTime) throws InterruptedException {
 
@@ -51,7 +54,7 @@ public class TakeTurn {
             ClinchEngine.ClinchTurn(attacker, defender);
         }
         else if (isGround) {
-            GroundEngine.TakedownTurn(attacker, defender, staminaFactor);
+            GroundEngine.GroundTurn(attacker, defender, staminaFactor);
         }
     }
 

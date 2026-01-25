@@ -19,21 +19,32 @@ public class FightController {
 
     @FXML
     public void initialize() {
-        // Create fighters dynamically
-        fighterA = new Fighter(
-                "Ground Master",
-                10, 10, 80, 90, 50, 60, 50,
-                500, 250, 250, 250, 500, 60, 70, 100,
-                10, 5, 5, 5, 50, 80, 0.0
-        );
+            // --- Top-heavy submission fighter ---
+            fighterA = new Fighter(
+                    "Ground Master",
+                    10, 10, 40, 90, 90, 0, 90,  // punchSkill, kickSkill, clinchSkill, grapplingSkill, takedownSkill, takedownDefSkill, submissionSkill
+                    50,                           // defense
+                    500, 250, 250, 250,           // health, bodyHealth, legHealth, armHealth
+                    500, 60, 70, 100,             // stamina, speed, strength, cardio
+                    10, 5, 5, 5,                  // punchTendency, headPunchTendency, highKickTendency, bodyKickTendency
+                    80, 80,                        // aggressionTendency, wrestleTendency
+                    0.0                            // controlTime
+            );
 
-        fighterB = new Fighter(
-                "Escape Artist",
-                20, 20, 10, 50, 30, 80, 60,
-                500, 250, 250, 250, 500, 55, 65, 100,
-                10, 5, 5, 5, 40, 40, 0.0
-        );
-    }
+            // --- Bottom-specialist / escape artist ---
+            fighterB = new Fighter(
+                    "Escape Artist",
+                    20, 20, 10, 40, 0, 0, 0,   // punchSkill, kickSkill, clinchSkill, grapplingSkill, takedownSkill, takedownDefSkill, submissionSkill
+                    50,                            // defense
+                    500, 250, 250, 250,            // health, bodyHealth, legHealth, armHealth
+                    500, 55, 65, 100,              // stamina, speed, strength, cardio
+                    10, 5, 5, 5,                   // punchTendency, headPunchTendency, highKickTendency, bodyKickTendency
+                    40, 90,                         // aggressionTendency, wrestleTendency
+                    0.0                             // controlTime
+            );
+        }
+
+
 
     @FXML
     protected void onFightButtonClick() {

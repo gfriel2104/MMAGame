@@ -24,6 +24,7 @@ public class Fighter {
 
     // --- CUT MECHANIC ---
     int lacerationResistance = 70;
+    double oxygen = 100;
     boolean isCut = false;
     int cuts = 100;
 
