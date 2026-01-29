@@ -347,30 +347,32 @@ public class SubmissionEngine {
                     switch (limbSubmission.getTargetLimb()) {
                         case ARM -> {
                             limbDamage = Math.abs(limbDamage);
-                            defender.armHealth -= limbDamage;
-                            if (defender.armHealth < 0) defender.armHealth = 0;
+                            Fighter target = TakeTurn.submissionDefender;
+                            target.armHealth -= limbDamage;
+                            if (target.armHealth < 0) target.armHealth = 0;
 
-                            output.accept(defender.name + "'s arm takes "
+                            output.accept(target.name + "'s arm takes "
                                     + limbDamage + " damage!");
 
                             // Check for submission victory
-                            if (defender.armHealth <= 0) {
-                                output.accept(defender.name + " taps out! " + attacker.name + " wins by submission!");
+                            if (target.armHealth <= 0) {
+                                output.accept(target.name + " taps out! " + TakeTurn.submissionAttacker.name + " wins by submission!");
                                 // Fight should end - set appropriate flags or call end fight logic
                                 return;
                             }
                         }
                         case LEG -> {
                             limbDamage = Math.abs(limbDamage);
-                            defender.legHealth -= limbDamage;
-                            if (defender.legHealth < 0) defender.legHealth = 0;
+                            Fighter target = TakeTurn.submissionDefender;
+                            target.legHealth -= limbDamage;
+                            if (target.legHealth < 0) target.legHealth = 0;
 
-                            output.accept(defender.name + "'s leg takes "
+                            output.accept(target.name + "'s leg takes "
                                     + limbDamage + " damage!");
 
                             // Check for submission victory
-                            if (defender.legHealth <= 0) {
-                                output.accept(defender.name + " taps out! " + attacker.name + " wins by submission!");
+                            if (target.legHealth <= 0) {
+                                output.accept(target.name + " taps out! " + TakeTurn.submissionAttacker.name + " wins by submission!");
                                 // Fight should end - set appropriate flags or call end fight logic
                                 return;
                             }
