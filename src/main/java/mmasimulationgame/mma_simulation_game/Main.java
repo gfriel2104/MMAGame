@@ -31,6 +31,10 @@ public class Main {
         int[] fighterAScores = new int[3];
         int[] fighterBScores = new int[3];
 
+        // Initialize referee
+        Referee.initialize(50, 50);  // breakSensitivity, cutSensitivity
+        TakeTurn.currentFightTime = 0.0;
+
         // Loop for each round
         while ((fighterA.health > 0 && fighterA.bodyHealth > 0 && fighterA.armHealth > 0 && fighterA.legHealth > 0 && fighterA.cuts > 0 && fighterA.oxygen > 0) &&
                 (fighterB.health > 0 && fighterB.bodyHealth > 0 && fighterB.armHealth > 0 && fighterB.legHealth > 0 && fighterB.cuts > 0 && fighterB.oxygen > 0) &&
@@ -127,6 +131,9 @@ public class Main {
                         fighterBStats += " | Oxygen: " + (int) fighterB.oxygen + "/100";
                     }
                     output.accept(fighterBStats);
+
+                    TakeTurn.takeTurn(attacker, defender, deltaTime);
+                    TakeTurn.currentFightTime += deltaTime;  // Update fight time
 
 
                     // Update fighter stats live

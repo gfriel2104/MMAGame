@@ -37,6 +37,7 @@ public class GroundEngine {
         if (RandomNumber.randomDouble() <= successChance) {
             // Successful takedown
             output.accept(attacker.name + " takes " + defender.name + " down successfully!");
+            Referee.recordActivity();
             TakeTurn.isGround = true;
             TakeTurn.groundPosition = GroundPosition.FULL_GUARD; // always start from FULL GUARD
             TakeTurn.groundController = attacker; // attacker is dominant

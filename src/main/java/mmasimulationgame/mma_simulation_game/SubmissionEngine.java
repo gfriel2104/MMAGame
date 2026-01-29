@@ -224,6 +224,7 @@ public class SubmissionEngine {
         output.accept(attacker.name + " chooses "
                 + TakeTurn.submissionType + " from "
                 + position);
+        Referee.recordActivity();
         TakeTurn.inSubmission = true;
         TakeTurn.submissionAttacker = attacker;
         TakeTurn.submissionDefender = defender;
