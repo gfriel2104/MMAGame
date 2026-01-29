@@ -66,6 +66,11 @@ public class ClinchEngine {
         // -----------------------------
         // DECIDE IF ATTEMPT SUBMISSION
         // -----------------------------
+        // CHECK FOR REFEREE BREAK DUE TO INACTIVITY
+        if (Referee.checkInactivity()) {
+            return; // Referee broke the clinch, end turn
+        }
+
         if (attacker == TakeTurn.clinchController) {
             double baseChance = 0.05; // submissions are relatively rare
             double skillFactor = TakeTurn.clinchController.submissionSkill / 200.0;
@@ -323,6 +328,7 @@ public class ClinchEngine {
                         defender.rockedTurns = 6;
                         output.accept(attacker.name + " lands an ULTRA CRITICAL on " + defender.name + " for " + damage + "!");
                         output.accept(defender.name + " is OUT ON THEIR FEET!");
+                        Referee.recordActivity();
                     } else if (crit) damage = (int) (basePower * (0.3 + RandomNumber.randomInt(40) / 100.0));
 
                     if (targetHead) {
@@ -353,6 +359,7 @@ public class ClinchEngine {
                     else
                         actionText = attacker.name + " drives a " + (heavy ? "brutal" : "short") + " knee to the " + (targetHead ? "head" : isLegKick ? "leg" : "body") + " for " + damage + " damage!";
                     output.accept(actionText);
+                    Referee.recordActivity();
 
                     Stamina.reduceStamina(attacker, Math.max(3, damage / 3), "for clinch striking");
                     Stamina.reduceStamina(defender, Math.max(4, damage / 2), "from clinch strikes");
@@ -417,7 +424,7 @@ public class ClinchEngine {
                                 if (target.rank <= current.rank) continue;
 
                                 if (attemptClinchSkip(attacker, defender, current, target)) {
-
+                                    Referee.recordActivity();
                                     int skippedPositions = target.rank - current.rank;
                                     output.accept(attacker.name + " EXPLODES into a dominant clinch transition, skipping " +
                                             (skippedPositions - 1) + " position(s)!");
@@ -495,6 +502,7 @@ public class ClinchEngine {
                                     }
                                 }
                             }
+                            Referee.recordActivity();
                             Stamina.reduceStamina(attacker, 2 + RandomNumber.randomInt(3), "for advancing clinch position");
                             Stamina.reduceStamina(defender, 2 + RandomNumber.randomInt(3), "for defending clinch position");
                         }

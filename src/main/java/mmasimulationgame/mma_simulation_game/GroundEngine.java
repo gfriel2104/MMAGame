@@ -206,6 +206,11 @@ public class GroundEngine {
         Stamina.reduceStamina(advantaged, topStaminaLoss, "for controlling on the ground");
         Stamina.reduceStamina(disadvantaged, bottomStaminaLoss, "for defending from bottom");
 
+        // CHECK FOR REFEREE STANDUP DUE TO INACTIVITY
+        if (Referee.checkInactivity()) {
+            return; // Referee stood fighters up, end turn
+        }
+
         if (TakeTurn.inSubmission) {
             SubmissionEngine.submissionTurn(attacker, defender);
             return;
@@ -354,6 +359,8 @@ public class GroundEngine {
 
                     Stamina.reduceStamina(advantaged, Math.max(3, damage / 3), "for ground striking");
                     Stamina.reduceStamina(defender, Math.max(4, damage / 2), "from ground strikes");
+
+                    Referee.recordActivity();
                 }
 
                 endTurn = true; // only one action per turn
@@ -434,6 +441,7 @@ public class GroundEngine {
                                 Stamina.reduceStamina(defender, baseStaminaCost + RandomNumber.randomInt(6),
                                         "from being overpowered on the ground");
 
+                                Referee.recordActivity();
                                 endTurn = true;
                                 return; // IMPORTANT: skip normal progression and exit
                             }
@@ -473,6 +481,7 @@ public class GroundEngine {
                         successChance = Math.min(0.9, Math.max(0.05, successChance));
 
                         if (RandomNumber.randomDouble() <= successChance) {
+                            Referee.recordActivity();
                             // Successful advance
                             switch (TakeTurn.groundPosition) {
                                 case FULL_GUARD -> {
@@ -540,6 +549,7 @@ public class GroundEngine {
                 submissionChance = Math.max(0.05, Math.min(0.25, submissionChance));
 
                 if (RandomNumber.randomDouble() <= submissionChance) {
+                    Referee.recordActivity();
                     output.accept(disadvantaged.name + " attempts a submission from the bottom!");
                     TakeTurn.submissionAttacker = disadvantaged;
                     SubmissionEngine.chooseSubmission(attacker, defender);
@@ -561,6 +571,7 @@ public class GroundEngine {
                 escapeChance = Math.min(0.8, Math.max(0.05, escapeChance));
 
                 if (RandomNumber.randomDouble() <= escapeChance) {
+                    Referee.recordActivity();
                     // Move backward or stand up
                     switch (TakeTurn.groundPosition) {
                         case HALF_GUARD -> {
@@ -649,6 +660,7 @@ public class GroundEngine {
                         successChance = Math.min(0.8, Math.max(0.05, successChance));
 
                         if (RandomNumber.randomDouble() <= successChance) {
+                            Referee.recordActivity();
                             // Successful escape / regression
                             switch (TakeTurn.groundPosition) {
                                 case HALF_GUARD -> {

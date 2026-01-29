@@ -16,6 +16,7 @@ public class TakeTurn {
     public static Object submissionType;
     public static boolean inSubmission = false;
     public static Fighter submissionDefender = null;
+    public static double currentFightTime = 0.0;
 
     public static void takeTurn(Fighter attacker, Fighter defender, double deltaTime) throws InterruptedException {
 
