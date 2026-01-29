@@ -19,32 +19,29 @@ public class FightController {
 
     @FXML
     public void initialize() {
-            // --- Top-heavy submission fighter ---
-            fighterA = new Fighter(
-                    "Ground Master",
-                    10, 10, 1, 100, 90, 1, 1,
-                    50,
-                    500, 250, 250, 250,
-                    500, 60, 70, 100,
-                    50, 50, 5, 5,
-                    80, 80,
-                    0.0,
-                    0
-            );
+        fighterA = new Fighter(
+                "Skip Master",
+                1, 1, 100, 100, 0, 50, 100,  // Max grappling, high takedown
+                50,
+                500, 250, 250, 250,
+                600, 60, 100, 100,            // High stamina, max strength/cardio
+                10, 10, 5, 5,
+                90, 95,                       // High aggression, very high wrestle tendency
+                0.0, 0
+        );
 
-            // --- Bottom-specialist / escape artist ---
-            fighterB = new Fighter(
-                    "Escape Artist",
-                    20, 20, 1, 1, 1, 1, 100,
-                    50,
-                    500, 250, 250, 250,
-                    500, 55, 65, 100,
-                    10, 5, 5, 5,
-                    40, 90,
-                    0.0,
-                    0
-            );
-        }
+// Weak opponent - easy to dominate
+        fighterB = new Fighter(
+                "Ground Dummy",
+                1, 1, 100, 50, 1, 10, 0,      // Minimal grappling
+                30,
+                500, 250, 250, 250,
+                600, 50, 30, 100,              // Low stamina, weak, poor cardio
+                10, 10, 5, 5,
+                20, 5,
+                0.0, 0
+        );
+    }
 
 
 

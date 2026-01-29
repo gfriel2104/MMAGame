@@ -110,16 +110,16 @@ public class GroundEngine {
         int distance = target.rank - current.rank;
         if (distance <= 1) return false; // normal progression only
 
-        // ---- Base difficulty by distance ----
+        // ---- Base difficulty by distance (INCREASED) ----
         double baseChance = switch (distance) {
-            case 2 -> 0.10;
-            case 3 -> 0.04;
-            case 4 -> 0.02;
-            case 5 -> 0.015;
-            case 6 -> 0.010;
-            case 7 -> 0.008;
-            case 8 -> 0.006;
-            case 9 -> 0.004;// miracle reversal
+            case 2 -> 0.20;  // 20% base for skipping 1 position (was 10%)
+            case 3 -> 0.12;  // 12% base for skipping 2 positions (was 4%)
+            case 4 -> 0.08;  // 8% base for skipping 3 positions (was 2%)
+            case 5 -> 0.05;  // 5% base (was 1.5%)
+            case 6 -> 0.03;  // 3% base (was 1%)
+            case 7 -> 0.02;  // 2% base (was 0.8%)
+            case 8 -> 0.015; // 1.5% base (was 0.6%)
+            case 9 -> 0.01;  // 1% base miracle reversal (was 0.4%)
             default -> 0.0;
         };
 
@@ -140,7 +140,7 @@ public class GroundEngine {
                         (0.5 + staminaFactor * 0.7) /
                         (0.8 + defenseFactor);
 
-        finalChance = Math.min(finalChance, 0.12); // absolute hard cap
+        finalChance = Math.min(finalChance, 0.30); // absolute hard cap
 
         return RandomNumber.randomDouble() <= finalChance;
     }
@@ -307,10 +307,10 @@ public class GroundEngine {
                     Stamina.reduceStamina(advantaged, 3, "for blocked ground strike");
                     Stamina.reduceStamina(defender, 2, "for defending ground strike");
 
-                    // --- Arm damage for blocked clinch strikes ---
+                    // --- Arm damage for blocked ground strikes ---
                     int armDamage = 4 + RandomNumber.randomInt(6); // small random damage 4-9
                     defender.armHealth -= armDamage;
-                    output.accept(defender.name + " takes " + armDamage + " damage to the arm from the blocked clinch strike!");
+                    output.accept(defender.name + " takes " + armDamage + " damage to the arm from the blocked ground strike!");
 
                     boolean standup = Counters.attemptCounterGroundStandup(defender, attacker, TakeTurn.groundPosition);
                     if (standup) {
@@ -401,17 +401,18 @@ public class GroundEngine {
                                 getRankedPosition(attacker, defender);
 
                         // Only attempt skips if attacker wants to improve position
-                        for (int r = current.rank + 2; r <= RankedClinchPosition.ADVANTAGED_BACK_CONTROL.rank; r++) {
+                        for (int r = current.rank + 2; r <= RankedGroundPosition.ADVANTAGED_BACK_CONTROL.rank; r++) {
                             RankedGroundPosition target = RankedGroundPosition.fromRank(r);
 
+                            if (target == null) continue;
                             if (target.rank <= current.rank) continue;
-                            if (target.rank - current.rank < 2) continue;
 
                             if (attemptGroundSkip(attacker, defender, current, target)) {
 
-                                output.accept(attacker.name + " EXPLODES into a dominant clinch transition!");
+                                int skippedPositions = target.rank - current.rank;
+                                output.accept(attacker.name + " EXPLODES into a dominant ground transition, moving from " + current.name() + " to " + target.name());
 
-                                TakeTurn.clinchController = attacker;
+                                TakeTurn.groundController = attacker;
 
                                 switch (target) {
                                     case ADVANTAGED_FULL_GUARD ->
@@ -426,14 +427,15 @@ public class GroundEngine {
                                             TakeTurn.groundPosition = GroundPosition.BACK_CONTROL;
                                 }
 
-                                Stamina.reduceStamina(attacker, 5 + RandomNumber.randomInt(5),
-                                        "for explosive clinch transition");
+                                int baseStaminaCost = 8 + (skippedPositions * 3);
+                                Stamina.reduceStamina(attacker, baseStaminaCost + RandomNumber.randomInt(5),
+                                        "for explosive ground transition");
 
-                                Stamina.reduceStamina(defender, 4 + RandomNumber.randomInt(6),
-                                        "from being overpowered in the clinch");
+                                Stamina.reduceStamina(defender, baseStaminaCost + RandomNumber.randomInt(6),
+                                        "from being overpowered on the ground");
 
                                 endTurn = true;
-                                break;// IMPORTANT: skip normal progression
+                                return; // IMPORTANT: skip normal progression and exit
                             }
                         }
                         if (endTurn) {

@@ -27,13 +27,13 @@ public class ClinchEngine {
         int distance = target.rank - current.rank;
         if (distance <= 1) return false; // normal progression only
 
-        // ---- Base difficulty by distance ----
+        // ---- Base difficulty by distance (INCREASED) ----
         double baseChance = switch (distance) {
-            case 2 -> 0.10;
-            case 3 -> 0.04;
-            case 4 -> 0.015;
-            case 5 -> 0.006;
-            case 6 -> 0.004; // miracle reversal
+            case 2 -> 0.20;  // 20% base for skipping 1 position (was 10%)
+            case 3 -> 0.12;  // 12% base for skipping 2 positions (was 4%)
+            case 4 -> 0.08;  // 8% base for skipping 3 positions (was 1.5%)
+            case 5 -> 0.05;  // 5% base for skipping 4 positions (was 0.6%)
+            case 6 -> 0.03;  // 3% base miracle reversal (was 0.4%)
             default -> 0.0;
         };
 
@@ -54,7 +54,7 @@ public class ClinchEngine {
                         (0.5 + staminaFactor * 0.7) /
                         (0.8 + defenseFactor);
 
-        finalChance = Math.min(finalChance, 0.12); // absolute hard cap
+        finalChance = Math.min(finalChance, 0.30); // higher cap for increased skip chance
 
         return RandomNumber.randomDouble() <= finalChance;
     }
@@ -80,7 +80,7 @@ public class ClinchEngine {
             if (RandomNumber.randomDouble() <= submissionChance) {
                 // Fighter goes for submission
                 output.accept(attacker.name + " goes for a clinch submission attempt!");
-                    SubmissionEngine.chooseSubmission(attacker, defender);
+                SubmissionEngine.chooseSubmission(attacker, defender);
                 endTurn = true;
                 return;
             }
@@ -412,33 +412,44 @@ public class ClinchEngine {
                             // Only attempt skips if attacker wants to improve position
                             for (int r = current.rank + 2; r <= RankedClinchPosition.ADVANTAGED_BACK_CONTROL.rank; r++) {
                                 RankedClinchPosition target = RankedClinchPosition.fromRank(r);
+                                if (target == null) continue;
 
                                 if (target.rank <= current.rank) continue;
-                                if (target.rank - current.rank < 2) continue;
 
                                 if (attemptClinchSkip(attacker, defender, current, target)) {
 
-                                    output.accept(attacker.name + " EXPLODES into a dominant clinch transition!");
+                                    int skippedPositions = target.rank - current.rank;
+                                    output.accept(attacker.name + " EXPLODES into a dominant clinch transition, skipping " +
+                                            (skippedPositions - 1) + " position(s)!");
 
                                     TakeTurn.clinchController = attacker;
 
                                     switch (target) {
-                                        case ADVANTAGED_UNDERHOOKS ->
-                                                TakeTurn.clinchPosition = ClinchPosition.UNDERHOOKS;
+                                        case ADVANTAGED_BACK_CONTROL ->
+                                                TakeTurn.clinchPosition = ClinchPosition.BACK_CONTROL;
                                         case ADVANTAGED_CAGE_CONTROL ->
                                                 TakeTurn.clinchPosition = ClinchPosition.CAGE_CONTROL;
-                                        case ADVANTAGED_BACK_CONTROL ->
+                                        case ADVANTAGED_UNDERHOOKS ->
+                                                TakeTurn.clinchPosition = ClinchPosition.UNDERHOOKS;
+                                        case FIFTY_FIFTY ->
+                                                TakeTurn.clinchPosition = ClinchPosition.FIFTY_FIFTY;
+                                        case DISADVANTAGED_UNDERHOOKS ->
+                                                TakeTurn.clinchPosition = ClinchPosition.UNDERHOOKS;
+                                        case DISADVANTAGED_CAGE_CONTROL ->
+                                                TakeTurn.clinchPosition = ClinchPosition.CAGE_CONTROL;
+                                        case DISADVANTAGED_BACK_CONTROL ->
                                                 TakeTurn.clinchPosition = ClinchPosition.BACK_CONTROL;
                                     }
 
-                                    Stamina.reduceStamina(attacker, 5 + RandomNumber.randomInt(5),
+                                    int baseStaminaCost = 8 + (skippedPositions * 3);
+                                    Stamina.reduceStamina(attacker, baseStaminaCost + RandomNumber.randomInt(5),
                                             "for explosive clinch transition");
 
-                                    Stamina.reduceStamina(defender, 4 + RandomNumber.randomInt(6),
+                                    Stamina.reduceStamina(defender, baseStaminaCost + RandomNumber.randomInt(6),
                                             "from being overpowered in the clinch");
 
                                     endTurn = true;
-                                    break;// IMPORTANT: skip normal progression
+                                    return; // IMPORTANT: skip normal progression and exit
                                 }
                             }
                             if (endTurn) {
@@ -500,25 +511,25 @@ public class ClinchEngine {
 
     static RankedClinchPosition getRankedPosition(Fighter attacker, Fighter defender) {
 
-    if (TakeTurn.clinchController == attacker) {
-        return switch (TakeTurn.clinchPosition) {
-            case BACK_CONTROL -> RankedClinchPosition.ADVANTAGED_BACK_CONTROL;
-            case CAGE_CONTROL -> RankedClinchPosition.ADVANTAGED_CAGE_CONTROL;
-            case UNDERHOOKS -> RankedClinchPosition.ADVANTAGED_UNDERHOOKS;
-            case FIFTY_FIFTY -> RankedClinchPosition.FIFTY_FIFTY;
-        };
-    }
+        if (TakeTurn.clinchController == attacker) {
+            return switch (TakeTurn.clinchPosition) {
+                case BACK_CONTROL -> RankedClinchPosition.ADVANTAGED_BACK_CONTROL;
+                case CAGE_CONTROL -> RankedClinchPosition.ADVANTAGED_CAGE_CONTROL;
+                case UNDERHOOKS -> RankedClinchPosition.ADVANTAGED_UNDERHOOKS;
+                case FIFTY_FIFTY -> RankedClinchPosition.FIFTY_FIFTY;
+            };
+        }
 
-    if (TakeTurn.clinchController == defender) {
-        return switch (TakeTurn.clinchPosition) {
-            case BACK_CONTROL -> RankedClinchPosition.DISADVANTAGED_BACK_CONTROL;
-            case CAGE_CONTROL -> RankedClinchPosition.DISADVANTAGED_CAGE_CONTROL;
-            case UNDERHOOKS -> RankedClinchPosition.DISADVANTAGED_UNDERHOOKS;
-            case FIFTY_FIFTY -> RankedClinchPosition.FIFTY_FIFTY;
-        };
-    }
+        if (TakeTurn.clinchController == defender) {
+            return switch (TakeTurn.clinchPosition) {
+                case BACK_CONTROL -> RankedClinchPosition.DISADVANTAGED_BACK_CONTROL;
+                case CAGE_CONTROL -> RankedClinchPosition.DISADVANTAGED_CAGE_CONTROL;
+                case UNDERHOOKS -> RankedClinchPosition.DISADVANTAGED_UNDERHOOKS;
+                case FIFTY_FIFTY -> RankedClinchPosition.FIFTY_FIFTY;
+            };
+        }
 
-    return RankedClinchPosition.FIFTY_FIFTY;
-}
+        return RankedClinchPosition.FIFTY_FIFTY;
+    }
 
 }

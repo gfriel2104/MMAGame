@@ -14,8 +14,8 @@ public class SubmissionEngine {
 
         boolean isAttackerAdvantaged = (attacker == advantaged);
 
-        // Random choice helper
-        int rand = RandomNumber.randomInt(2); // 0 or 1
+        // Intelligent submission type selection based on opponent's condition
+        int rand = chooseSubmissionType(attacker, defender);
         if (TakeTurn.isGround) {
             switch (TakeTurn.groundPosition) {
                 case FULL_GUARD -> {
@@ -188,20 +188,42 @@ public class SubmissionEngine {
                 }
             }
 
+
+            // Capture clinch position BEFORE transitioning to ground
+            String clinchSubmissionPosition = TakeTurn.clinchPosition.toString();
+
+            // Clinch submissions bring the fight to the ground
+            TakeTurn.isGround = true;
+            TakeTurn.isClinch = false;
+            TakeTurn.groundPosition = GroundPosition.FULL_GUARD;
+            TakeTurn.groundController = attacker; // Attacker initiated, gets top position
+
+            // Output and set submission state for clinch submissions
+            output.accept(attacker.name + " chooses "
+                    + TakeTurn.submissionType + " from "
+                    + clinchSubmissionPosition);
+            TakeTurn.inSubmission = true;
+            TakeTurn.submissionAttacker = attacker;
+            TakeTurn.submissionDefender = defender;
+            return;
         } else {
             output.accept("Counter guillotine");
             TakeTurn.isGround = true;
             TakeTurn.groundPosition = GroundPosition.FULL_GUARD;
             choke = ChokeSubmission.GUILLOTINE;
-                TakeTurn.submissionType = choke;
-                output.accept("Submisssion is an Countrt Guillotine!");
-                TakeTurn.inChokeSubmission = TakeTurn.submissionType instanceof ChokeSubmission;
+            TakeTurn.submissionType = choke;
+            output.accept("Submisssion is an Countrt Guillotine!");
+            TakeTurn.inChokeSubmission = TakeTurn.submissionType instanceof ChokeSubmission;
         }
 
 
+        // Output submission choice with correct position
+        String position = TakeTurn.isGround
+                ? TakeTurn.groundPosition.toString()
+                : TakeTurn.clinchPosition.toString();
         output.accept(attacker.name + " chooses "
                 + TakeTurn.submissionType + " from "
-                + TakeTurn.groundPosition);
+                + position);
         TakeTurn.inSubmission = true;
         TakeTurn.submissionAttacker = attacker;
         TakeTurn.submissionDefender = defender;
@@ -231,8 +253,6 @@ public class SubmissionEngine {
                 }
             }
 
-            TakeTurn.isGround = true;
-            TakeTurn.isClinch = false;
 
             // --- Adjust escape chance based on submission skill and stamina ---
             double defenderSkillFactor = defender.submissionSkill / 150.0; // scales 0 → ~0.66
@@ -332,6 +352,13 @@ public class SubmissionEngine {
 
                             output.accept(defender.name + "'s arm takes "
                                     + limbDamage + " damage!");
+
+                            // Check for submission victory
+                            if (defender.armHealth <= 0) {
+                                output.accept(defender.name + " taps out! " + attacker.name + " wins by submission!");
+                                // Fight should end - set appropriate flags or call end fight logic
+                                return;
+                            }
                         }
                         case LEG -> {
                             limbDamage = Math.abs(limbDamage);
@@ -340,11 +367,50 @@ public class SubmissionEngine {
 
                             output.accept(defender.name + "'s leg takes "
                                     + limbDamage + " damage!");
+
+                            // Check for submission victory
+                            if (defender.legHealth <= 0) {
+                                output.accept(defender.name + " taps out! " + attacker.name + " wins by submission!");
+                                // Fight should end - set appropriate flags or call end fight logic
+                                return;
+                            }
                         }
                     }
                 }
                 return;
             }
         }
+    }
+    /**
+     * Intelligently choose submission type based on opponent's condition
+     * Returns 0 for choke submission, 1 for limb submission
+     */
+    static int chooseSubmissionType(Fighter attacker, Fighter defender) {
+        // Calculate defender's condition
+        double staminaRatio = defender.stamina / (double) defender.cardio;
+        double limbHealthRatio = (defender.armHealth + defender.legHealth) /
+                (double) (defender.maxArmHealth + defender.maxLegHealth);
+
+        // Calculate favorability scores
+        // Low stamina (exhaustion) favors chokes - harder to defend, less oxygen
+        double chokeScore = (1.0 - staminaRatio); // 0.0 to 1.0
+
+        // Damaged limbs favor joint locks - structural weakness, easier to break
+        double limbScore = (1.0 - limbHealthRatio); // 0.0 to 1.0
+
+        // Add some variance so it's not completely deterministic
+        chokeScore += (RandomNumber.randomDouble() - 0.5) * 0.2; // +/- 10%
+        limbScore += (RandomNumber.randomDouble() - 0.5) * 0.2; // +/- 10%
+
+        // Ensure scores are positive
+        chokeScore = Math.max(0.01, chokeScore);
+        limbScore = Math.max(0.01, limbScore);
+
+        // Normalize to get probabilities
+        double total = chokeScore + limbScore;
+        double chokeProbability = chokeScore / total;
+
+        // Make weighted random choice
+        return (RandomNumber.randomDouble() < chokeProbability) ? 0 : 1;
     }
 }
