@@ -2,39 +2,117 @@ package mmasimulationgame.mma_simulation_game;
 
 import static mmasimulationgame.mma_simulation_game.Main.output;
 
+/**
+ * Manages referee behavior during MMA fights.
+ *
+ * The referee monitors fights and can:
+ * - Break clinches/ground fighting due to inactivity
+ * - Stop fights due to severe cuts
+ *
+ * Referee personality is defined by two sensitivity ratings:
+ * - Break Sensitivity: How patient they are with inactivity (1-100)
+ * - Cut Sensitivity: How much cut damage they tolerate (1-100)
+ *
+ * @author MMA Simulation Game
+ * @version 2.0
+ */
 public class Referee {
-    // Referee stats
-    public int breakSensitivity;  // 1-100: Low = quick to break, High = patient
-    public int cutSensitivity;    // 1-100: Low = stops fight early, High = allows more damage
 
-    // Inactivity tracking
-    private static double lastActivityTime;
-    private static Referee currentReferee;
+    // ========================================
+    // CONSTANTS
+    // ========================================
 
-    // Base threshold in seconds (at sensitivity 50)
+    /** Base inactivity threshold in seconds (at sensitivity 50) */
     private static final double BASE_INACTIVITY_THRESHOLD = 45.0;
 
+    /** Minimum cut stoppage threshold (most lenient - stops at 0 cuts) */
+    private static final int MIN_CUT_THRESHOLD = 0;
+
+    /** Maximum cut stoppage threshold (most strict - stops at 20 cuts) */
+    private static final int MAX_CUT_THRESHOLD = 20;
+
+    /** Cut threshold range (20 cuts) */
+    private static final double CUT_THRESHOLD_RANGE = 20.0;
+
+    /** Maximum cut sensitivity value (100 = most lenient) */
+    private static final double MAX_CUT_SENSITIVITY = 100.0;
+
+    // ========================================
+    // INSTANCE FIELDS
+    // ========================================
+
     /**
-     * Constructor for creating a referee
+     * Break sensitivity (1-100).
+     * Low = impatient (quick to break clinches/ground)
+     * High = patient (allows more inactivity)
+     */
+    public int breakSensitivity;
+
+    /**
+     * Cut sensitivity (1-100).
+     * Low = protective (stops fight early for cuts)
+     * High = lenient (allows more cut damage)
+     */
+    public int cutSensitivity;
+
+    // ========================================
+    // STATIC FIELDS (Current Fight State)
+    // ========================================
+
+    /** The referee assigned to the current fight */
+    private static Referee currentReferee;
+
+    /** Last time activity was recorded (in fight seconds) */
+    private static double lastActivityTime;
+
+    // ========================================
+    // CONSTRUCTOR
+    // ========================================
+
+    /**
+     * Creates a new referee with specified sensitivity ratings.
+     *
+     * @param breakSensitivity Break sensitivity (1-100)
+     * @param cutSensitivity Cut sensitivity (1-100)
      */
     public Referee(int breakSensitivity, int cutSensitivity) {
         this.breakSensitivity = breakSensitivity;
         this.cutSensitivity = cutSensitivity;
     }
 
+    // ========================================
+    // INITIALIZATION
+    // ========================================
+
     /**
-     * Initialize the referee for a new fight
-     * Sets the current referee and resets activity tracking
+     * Initializes the referee for a new fight.
+     *
+     * Sets the current referee and resets activity tracking.
+     * Outputs referee assignment message with sensitivities.
+     *
+     * @param breakSensitivity Break sensitivity (1-100)
+     * @param cutSensitivity Cut sensitivity (1-100)
      */
     public static void initialize(int breakSensitivity, int cutSensitivity) {
         currentReferee = new Referee(breakSensitivity, cutSensitivity);
         lastActivityTime = 0.0;
-        output.accept("Referee assigned - Break Sensitivity: " + breakSensitivity + ", Cut Sensitivity: " + cutSensitivity + " (stops at " + getCutStoppageThreshold() + " cuts)");
+
+        output.accept(
+                "Referee assigned - Break Sensitivity: " + breakSensitivity +
+                        ", Cut Sensitivity: " + cutSensitivity +
+                        " (stops at " + getCutStoppageThreshold() + " cuts)"
+        );
     }
 
+    // ========================================
+    // ACTIVITY TRACKING
+    // ========================================
+
     /**
-     * Record that activity has occurred (successful action)
-     * Resets the inactivity timer to current fight time
+     * Records that activity has occurred (successful action).
+     *
+     * Resets the inactivity timer to current fight time.
+     * Called when fighters successfully execute actions in clinch/ground.
      */
     public static void recordActivity() {
         if (currentReferee == null) return;
@@ -42,8 +120,18 @@ public class Referee {
     }
 
     /**
-     * Check if inactivity threshold has been exceeded
-     * Called at the start of ground/clinch turns
+     * Checks if inactivity threshold has been exceeded.
+     *
+     * Called at the start of ground/clinch turns to determine if
+     * the referee should break the action due to lack of activity.
+     *
+     * Inactivity threshold formula:
+     * threshold = BASE_INACTIVITY_THRESHOLD * (breakSensitivity / 50.0)
+     *
+     * Examples:
+     * - Sensitivity 50: 45 seconds (baseline)
+     * - Sensitivity 10: 9 seconds (impatient)
+     * - Sensitivity 100: 90 seconds (very patient)
      *
      * @return true if referee breaks the clinch/ground, false otherwise
      */
@@ -57,47 +145,113 @@ public class Referee {
         double inactivityDuration = TakeTurn.currentFightTime - lastActivityTime;
 
         // Calculate threshold based on referee's break sensitivity
-        // Formula: baseTime * (sensitivity / 50.0)
-        // Sensitivity 50 = baseline (45 seconds)
-        // Sensitivity 100 = patient (90 seconds)
-        // Sensitivity 1 = impatient (~1 second)
-        double threshold = BASE_INACTIVITY_THRESHOLD * (currentReferee.breakSensitivity / 50.0);
+        double threshold = BASE_INACTIVITY_THRESHOLD *
+                (currentReferee.breakSensitivity / 50.0);
 
         // Check if threshold exceeded
         if (inactivityDuration >= threshold) {
-            // Referee breaks the action
-            if (TakeTurn.isGround) {
-                output.accept("The referee has seen enough! Fighters are stood up due to lack of activity.");
-                TakeTurn.isGround = false;
-                TakeTurn.groundController = null;
-                TakeTurn.groundPosition = null;
-            } else if (TakeTurn.isClinch) {
-                output.accept("The referee breaks the clinch due to lack of activity!");
-                TakeTurn.isClinch = false;
-                TakeTurn.clinchController = null;
-                TakeTurn.clinchPosition = null;
-            }
-
-            // Reset activity timer for next engagement
-            recordActivity();
-
-            return true; // Break occurred
+            // Break the action
+            breakAction();
+            recordActivity(); // Reset timer for next engagement
+            return true;
         }
 
-        return false; // No break, continue normal action
+        return false;
     }
 
     /**
-     * Get the current referee's break sensitivity
+     * Breaks the current action (clinch or ground) due to inactivity.
+     *
+     * Outputs appropriate message and resets game state.
+     */
+    private static void breakAction() {
+        if (TakeTurn.isGround) {
+            output.accept("The referee has seen enough! Fighters are stood up due to lack of activity.");
+            TakeTurn.isGround = false;
+            TakeTurn.groundController = null;
+            TakeTurn.groundPosition = null;
+        } else if (TakeTurn.isClinch) {
+            output.accept("The referee breaks the clinch due to lack of activity!");
+            TakeTurn.isClinch = false;
+            TakeTurn.clinchController = null;
+            TakeTurn.clinchPosition = null;
+        }
+    }
+
+    // ========================================
+    // CUT STOPPAGE
+    // ========================================
+
+    /**
+     * Calculates the cut threshold for this referee.
+     *
+     * Lower sensitivity = stops fight earlier (higher threshold)
+     * Higher sensitivity = allows more damage (lower threshold, closer to 0)
+     *
+     * Formula: threshold = 20 - (cutSensitivity / 100.0 * 20)
+     *
+     * Examples:
+     * - Sensitivity 1: ~20 (stops fight very early)
+     * - Sensitivity 50: 10 (moderate)
+     * - Sensitivity 100: 0 (only stops when cuts reach 0)
+     *
+     * @return The cut threshold (fight stops when cuts <= this value)
+     */
+    public static int getCutStoppageThreshold() {
+        if (currentReferee == null) return MIN_CUT_THRESHOLD;
+
+        // Scale from 20 (strict) to 0 (lenient)
+        double threshold = CUT_THRESHOLD_RANGE -
+                (currentReferee.cutSensitivity / MAX_CUT_SENSITIVITY * CUT_THRESHOLD_RANGE);
+
+        return (int) Math.round(threshold);
+    }
+
+    /**
+     * Checks if fight should be stopped due to cuts.
+     *
+     * @param fighter The fighter to check
+     * @return true if fight should be stopped (cuts at or below threshold)
+     */
+    public static boolean shouldStopForCuts(Fighter fighter) {
+        if (currentReferee == null) {
+            return fighter.cuts <= MIN_CUT_THRESHOLD;
+        }
+
+        int threshold = getCutStoppageThreshold();
+        return fighter.cuts <= threshold;
+    }
+
+    // ========================================
+    // GETTERS
+    // ========================================
+
+    /**
+     * Gets the current referee's break sensitivity.
+     *
+     * @return Break sensitivity (1-100), or 50 if no referee assigned
      */
     public static int getBreakSensitivity() {
-        if (currentReferee == null) return 50; // Default
+        if (currentReferee == null) return 50;
         return currentReferee.breakSensitivity;
     }
 
     /**
-     * Get the current inactivity duration
-     * Useful for debugging or display purposes
+     * Gets the current referee's cut sensitivity.
+     *
+     * @return Cut sensitivity (1-100), or 50 if no referee assigned
+     */
+    public static int getCutSensitivity() {
+        if (currentReferee == null) return 50;
+        return currentReferee.cutSensitivity;
+    }
+
+    /**
+     * Gets the current inactivity duration.
+     *
+     * Useful for debugging or display purposes.
+     *
+     * @return Current inactivity duration in seconds
      */
     public static double getCurrentInactivityDuration() {
         if (currentReferee == null) return 0.0;
@@ -105,55 +259,14 @@ public class Referee {
     }
 
     /**
-     * Get the current inactivity threshold
-     * Useful for debugging or display purposes
+     * Gets the current inactivity threshold.
+     *
+     * Useful for debugging or display purposes.
+     *
+     * @return Current inactivity threshold in seconds
      */
     public static double getCurrentThreshold() {
         if (currentReferee == null) return BASE_INACTIVITY_THRESHOLD;
         return BASE_INACTIVITY_THRESHOLD * (currentReferee.breakSensitivity / 50.0);
-    }
-    /**
-     * Calculate the cut threshold for this referee
-     * Lower sensitivity = stops fight earlier (higher threshold)
-     * Higher sensitivity = allows more damage (lower threshold, closer to 0)
-     *
-     * Formula: threshold = 20 - (cutSensitivity / 100.0 * 20)
-     *
-     * Sensitivity 1   = 19.8 (stops fight very early, almost at 20 cuts remaining)
-     * Sensitivity 50  = 10   (moderate, stops at 10 cuts remaining)
-     * Sensitivity 100 = 0    (lenient, only stops when cuts reach 0)
-     *
-     * @return the cut threshold (fight stops when cuts <= this value)
-     */
-    public static int getCutStoppageThreshold() {
-        if (currentReferee == null) return 0; // Default: only stop at 0
-
-        // Scale from 20 (strict) to 0 (lenient)
-        // Low sensitivity (1) = high threshold (20)
-        // High sensitivity (100) = low threshold (0)
-        double threshold = 20.0 - (currentReferee.cutSensitivity / 100.0 * 20.0);
-
-        return (int) Math.round(threshold);
-    }
-
-    /**
-     * Check if fight should be stopped due to cuts
-     *
-     * @param fighter the fighter to check
-     * @return true if fight should be stopped
-     */
-    public static boolean shouldStopForCuts(Fighter fighter) {
-        if (currentReferee == null) return fighter.cuts <= 0;
-
-        int threshold = getCutStoppageThreshold();
-        return fighter.cuts <= threshold;
-    }
-
-    /**
-     * Get the current referee's cut sensitivity
-     */
-    public static int getCutSensitivity() {
-        if (currentReferee == null) return 50; // Default
-        return currentReferee.cutSensitivity;
     }
 }
