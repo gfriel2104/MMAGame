@@ -28,7 +28,7 @@ public class GroundEngine {
         }
 
         // Defender block power: takedownDefSkill + strength, scaled by stamina
-        double defenderStaminaFactor = Math.min(1.0, defender.stamina / (double) defender.cardio);
+        double defenderStaminaFactor = Math.min(1.0, defender.stamina / 500.0);
         double defensePower = (defender.takedownDefSkill * 0.6 + defender.strength * 0.4) * defenderStaminaFactor;
         defensePower *= 0.95 + Math.random() * 0.1;
 
@@ -127,12 +127,12 @@ public class GroundEngine {
         // ---- Skill modifiers ----
         double grapplingFactor = attacker.grapplingSkill / 100.0;
         double strengthFactor = attacker.strength / 100.0;
-        double staminaFactor = attacker.stamina / (double) attacker.cardio;
+        double staminaFactor = attacker.stamina / 500.0;
 
         double defenseFactor =
                 (defender.grapplingSkill / 120.0) +
                         (defender.strength / 140.0) +
-                        (defender.stamina / (double) defender.cardio * 0.6);
+                        (defender.stamina / 500.0 * 0.6);
 
         double finalChance =
                 baseChance *
@@ -254,8 +254,8 @@ public class GroundEngine {
             if (!endTurn && !TakeTurn.inChokeSubmission && !TakeTurn.inLimbSubmission) {
                 double baseChance = 0.05; // submissions are relatively rare
                 double skillFactor = advantaged.submissionSkill / 200.0;
-                double staminaFactorChance = advantaged.stamina / (double) advantaged.cardio * 0.05;
-                double opponentFactor = (disadvantaged.submissionSkill / 200.0) + (disadvantaged.stamina / (double) disadvantaged.cardio * 0.05);
+                double staminaFactorChance = advantaged.stamina / 500.0 * 0.05;
+                double opponentFactor = (disadvantaged.submissionSkill / 200.0) + (disadvantaged.stamina / 500.0 * 0.05);
 
                 double submissionChance = baseChance + skillFactor + staminaFactorChance - opponentFactor;
 
@@ -299,7 +299,7 @@ public class GroundEngine {
                     targetHead = RandomNumber.randomInt(100) <= advantaged.headPunchTendency;
                 }
 
-                double staminaModifier = (advantaged.stamina < advantaged.cardio / 4) ? 0.85 : 1.0;
+                double staminaModifier = (advantaged.stamina < 125) ? 0.85 : 1.0;
 
                 // Defender block incorporates defense and grappling skill (top fighter is advantaged)
                 double armFactorDef = 0.85 + 0.15 * ((double) defender.armHealth / defender.maxArmHealth);
@@ -370,7 +370,7 @@ public class GroundEngine {
                 // GROUND ADVANCE / STALL DECISION
                 // -----------------------------
                 if (attacker == advantaged && !endTurn) {
-                    staminaFactor = advantaged.stamina / (double) advantaged.cardio;
+                    staminaFactor = advantaged.stamina / 500.0;
 
                     // Relative grappling skill (advantaged vs disadvantaged)
                     double relativeSkill = advantaged.grapplingSkill - disadvantaged.grapplingSkill;
@@ -543,8 +543,8 @@ public class GroundEngine {
             if (!endTurn && !TakeTurn.inChokeSubmission && !TakeTurn.inLimbSubmission) {
                 double baseChance = 0.03; // slightly less likely from bottom
                 double skillFactor = disadvantaged.submissionSkill / 200.0;
-                double staminaFactorChance = disadvantaged.stamina / (double) disadvantaged.cardio * 0.05;
-                double opponentFactor = (advantaged.submissionSkill / 200.0) + (advantaged.stamina / (double) advantaged.cardio * 0.05);
+                double staminaFactorChance = disadvantaged.stamina / 500.0 * 0.05;
+                double opponentFactor = (advantaged.submissionSkill / 200.0) + (advantaged.stamina / 500.0 * 0.05);
 
                 double submissionChance = baseChance + skillFactor + staminaFactorChance - opponentFactor;
                 submissionChance = Math.max(0.05, Math.min(0.25, submissionChance));
@@ -614,7 +614,7 @@ public class GroundEngine {
                     Stamina.reduceStamina(advantaged, topAdvanceCost, "for being advanced on the ground");
                     endTurn = true;
                 } else {
-                    staminaFactor = disadvantaged.stamina / (double) disadvantaged.cardio;
+                    staminaFactor = disadvantaged.stamina / 500.0;
 
                     // Relative grappling skill (bottom vs top)
                     double relativeSkill = disadvantaged.grapplingSkill - advantaged.grapplingSkill;
@@ -719,8 +719,8 @@ public class GroundEngine {
     private static boolean resolveFailedTakedownToClinch(Fighter attacker, Fighter defender) {
 
         // Stamina factors (tired fighters struggle to scramble)
-        double atkStamina = attacker.stamina / (double) attacker.cardio;
-        double defStamina = defender.stamina / (double) defender.cardio;
+        double atkStamina = attacker.stamina / 500.0;
+        double defStamina = defender.stamina / 500.0;
 
         // Attacker chaining ability
         double attackerScore =
@@ -743,7 +743,7 @@ public class GroundEngine {
 
     static boolean decideCounterTakedown(Fighter attacker, Fighter defender) {
         // Stamina factor (tired fighters less likely to attempt takedown)
-        double staminaFactor = Math.min(1.0, attacker.stamina / (double) attacker.cardio);
+        double staminaFactor = Math.min(1.0, attacker.stamina / 500.0);
 
         // Base attack power (skill + strength)
         double armFactor = 0.85 + 0.15 * ((double) attacker.armHealth / attacker.maxArmHealth);
@@ -752,7 +752,7 @@ public class GroundEngine {
         attackPower *= 0.95 + Math.random() * 0.1;
 
         // Defender block power
-        double defenderStaminaFactor = Math.min(1.0, defender.stamina / (double) defender.cardio);
+        double defenderStaminaFactor = Math.min(1.0, defender.stamina / 500.0);
         double defensePower = defender.takedownDefSkill * 0.6 + defender.strength * 0.4;
         defensePower *= defenderStaminaFactor;
         defensePower *= 0.95 + Math.random() * 0.1;

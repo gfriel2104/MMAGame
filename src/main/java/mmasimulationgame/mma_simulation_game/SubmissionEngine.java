@@ -258,7 +258,7 @@ public class SubmissionEngine {
             // --- Adjust escape chance based on submission skill and stamina ---
             double defenderSkillFactor = defender.submissionSkill / 150.0; // scales 0 → ~0.66
             double attackerSkillFactor = attacker.submissionSkill / 150.0; // scales 0 → ~0.66
-            double defenderStaminaFactor = defender.stamina / (double) defender.cardio; // 0 → 1
+            double defenderStaminaFactor = defender.stamina / 500.0; // 0 → 1
 
             double escapeChance = baseEscapeChance
                     + 0.15 * defenderSkillFactor
@@ -329,7 +329,7 @@ public class SubmissionEngine {
                     int baseDamage = 20;
                     double submissionFactor = attacker.submissionSkill / 100.0; // 0.0 → 1.0
 
-                    double staminaRatio = defender.stamina / (double) defender.cardio;
+                    double staminaRatio = defender.stamina / 500.0;
                     staminaRatio = Math.max(0.0, Math.min(1.0, staminaRatio));
 
                     double staminaFactor = 1.0 - staminaRatio; // tired = more damage
@@ -390,7 +390,7 @@ public class SubmissionEngine {
      */
     static int chooseSubmissionType(Fighter attacker, Fighter defender) {
         // Calculate defender's condition
-        double staminaRatio = defender.stamina / (double) defender.cardio;
+        double staminaRatio = defender.stamina / 500.0;
         double limbHealthRatio = (defender.armHealth + defender.legHealth) /
                 (double) (defender.maxArmHealth + defender.maxLegHealth);
 

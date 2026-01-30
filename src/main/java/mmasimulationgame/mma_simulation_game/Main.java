@@ -36,8 +36,8 @@ public class Main {
         TakeTurn.currentFightTime = 0.0;
 
         // Loop for each round
-        while ((fighterA.health > 0 && fighterA.bodyHealth > 0 && fighterA.armHealth > 0 && fighterA.legHealth > 0 && fighterA.cuts > 0 && fighterA.oxygen > 0) &&
-                (fighterB.health > 0 && fighterB.bodyHealth > 0 && fighterB.armHealth > 0 && fighterB.legHealth > 0 && fighterB.cuts > 0 && fighterB.oxygen > 0) &&
+        while ((fighterA.health > 0 && fighterA.bodyHealth > 0 && fighterA.armHealth > 0 && fighterA.legHealth > 0 && !Referee.shouldStopForCuts(fighterA) && fighterA.oxygen > 0) &&
+                (fighterB.health > 0 && fighterB.bodyHealth > 0 && fighterB.armHealth > 0 && fighterB.legHealth > 0 && !Referee.shouldStopForCuts(fighterB) && fighterB.oxygen > 0) &&
                 round <= 3) {
             // Reset round timer
             roundTime = 4.0 + (Math.random() * 11.0);
@@ -72,8 +72,8 @@ public class Main {
 
             // Loop for each turn in the round
             while (roundTime < 300.0 &&
-                    fighterA.health > 0 && fighterA.bodyHealth > 0 && fighterA.armHealth > 0 && fighterA.legHealth > 0 && fighterA.cuts > 0 && fighterA.oxygen > 0 &&
-                    fighterB.health > 0 && fighterB.bodyHealth > 0 && fighterB.armHealth > 0 && fighterB.legHealth > 0 && fighterB.cuts > 0 && fighterB.oxygen > 0) {
+                    fighterA.health > 0 && fighterA.bodyHealth > 0 && fighterA.armHealth > 0 && fighterA.legHealth > 0 && !Referee.shouldStopForCuts(fighterA) && fighterA.oxygen > 0 &&
+                    fighterB.health > 0 && fighterB.bodyHealth > 0 && fighterB.armHealth > 0 && fighterB.legHealth > 0 && !Referee.shouldStopForCuts(fighterB) && fighterB.oxygen > 0) {
 
                 output.accept(String.format("\nTurn %d | Round %d | Time %02d:%02d\n", turn, round,
                         (int) (roundTime / 60), (int) (roundTime % 60)));
@@ -150,8 +150,8 @@ public class Main {
             }
 
             // Check for stoppage
-            if (fighterA.health <= 0 || fighterA.bodyHealth <= 0 || fighterA.armHealth <= 0 || fighterA.legHealth <= 0 || fighterA.cuts <= 0 || fighterA.oxygen <= 0 ||
-                    fighterB.health <= 0 || fighterB.bodyHealth <= 0 || fighterB.armHealth <= 0 || fighterB.legHealth <= 0 || fighterB.cuts <= 0 || fighterB.oxygen <= 0) {
+            if (fighterA.health <= 0 || fighterA.bodyHealth <= 0 || fighterA.armHealth <= 0 || fighterA.legHealth <= 0 || Referee.shouldStopForCuts(fighterA) || fighterA.oxygen <= 0 ||
+                    fighterB.health <= 0 || fighterB.bodyHealth <= 0 || fighterB.armHealth <= 0 || fighterB.legHealth <= 0 || Referee.shouldStopForCuts(fighterB) || fighterB.oxygen <= 0) {
                 fightStopped = true;
                 break;
             }
@@ -205,22 +205,20 @@ public class Main {
             if (fighterAWins > fighterBWins) output.accept(fighterA.name + " wins! ===");
             else if (fighterBWins > fighterAWins) output.accept(fighterB.name + " wins! ===");
             else output.accept("Draw! ===");
-        } else if (fighterA.oxygen <= 0) {
-            output.accept("\n=== " + fighterB.name + " wins by submission (choke)! ===");
-        } else if (fighterB.oxygen <= 0) {
-            output.accept("\n=== " + fighterA.name + " wins by submission (choke)! ===");
-        } else if (TakeTurn.inSubmission && (fighterA.armHealth <= 0 || fighterA.legHealth <= 0)) {
-            output.accept("\n=== " + fighterB.name + " wins by submission (limb)! ===");
-        } else if (TakeTurn.inSubmission && (fighterB.armHealth <= 0 || fighterB.legHealth <= 0)) {
-            output.accept("\n=== " + fighterA.name + " wins by submission (limb)! ===");
-        } else if (fighterA.health <= 0 || fighterA.bodyHealth <= 0) {
-            output.accept("\n=== " + fighterB.name + " wins by KO/TKO! ===");
-        } else if (fighterB.health <= 0 || fighterB.bodyHealth <= 0) {
-            output.accept("\n=== " + fighterA.name + " wins by KO/TKO! ===");
-        } else if (fighterA.cuts <= 0) {
-            output.accept("\n=== " + fighterB.name + " wins by Doctor's Stoppage! ===");
-        } else if (fighterB.cuts <= 0) {
-            output.accept("\n=== " + fighterA.name + " wins by Doctor's Stoppage! ===");
+        } else if (TakeTurn.inSubmission && (fighterA.oxygen <= 0 || fighterA.armHealth <= 0 || fighterA.legHealth <= 0)) {
+            // Fighter A submitted (choke or limb)
+            output.accept(fighterB.name + " wins by submission! ===");
+        } else if (TakeTurn.inSubmission && (fighterB.oxygen <= 0 || fighterB.armHealth <= 0 || fighterB.legHealth <= 0)) {
+            // Fighter B submitted (choke or limb)
+            output.accept(fighterA.name + " wins by submission! ===");
+        } else if (fighterA.health <= 0 || fighterA.bodyHealth <= 0 || fighterA.armHealth <= 0 || fighterA.legHealth <= 0 || fighterA.oxygen <= 0) {
+            output.accept(fighterB.name + " wins by KO/TKO! ===");
+        } else if (fighterB.health <= 0 || fighterB.bodyHealth <= 0 || fighterB.armHealth <= 0 || fighterB.legHealth <= 0 || fighterB.oxygen <= 0) {
+            output.accept(fighterA.name + " wins by KO/TKO! ===");
+        } else if (Referee.shouldStopForCuts(fighterA)) {
+            output.accept(fighterB.name + " wins by Doctor's Stoppage! ===");
+        } else if (Referee.shouldStopForCuts(fighterB)) {
+            output.accept(fighterA.name + " wins by Doctor's Stoppage! ===");
         }
 
     }

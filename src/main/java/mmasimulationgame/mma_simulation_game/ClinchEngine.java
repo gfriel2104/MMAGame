@@ -40,12 +40,12 @@ public class ClinchEngine {
         // ---- Skill modifiers ----
         double clinchFactor = attacker.clinchSkill / 100.0;
         double strengthFactor = attacker.strength / 100.0;
-        double staminaFactor = attacker.stamina / (double) attacker.cardio;
+        double staminaFactor = attacker.stamina / 500.0;
 
         double defenseFactor =
                 (defender.clinchSkill / 120.0) +
                         (defender.strength / 140.0) +
-                        (defender.stamina / (double) defender.cardio * 0.6);
+                        (defender.stamina / 500.0 * 0.6);
 
         double finalChance =
                 baseChance *
@@ -74,8 +74,8 @@ public class ClinchEngine {
         if (attacker == TakeTurn.clinchController) {
             double baseChance = 0.05; // submissions are relatively rare
             double skillFactor = TakeTurn.clinchController.submissionSkill / 200.0;
-            double staminaFactorChance = TakeTurn.clinchController.stamina / (double) TakeTurn.clinchController.cardio * 0.05;
-            double opponentFactor = (defender.submissionSkill / 200.0) + (defender.stamina / (double) defender.cardio * 0.05);
+            double staminaFactorChance = TakeTurn.clinchController.stamina / 500.0 * 0.05;
+            double opponentFactor = (defender.submissionSkill / 200.0) + (defender.stamina / 500.0 * 0.05);
 
             double submissionChance = baseChance + skillFactor + staminaFactorChance - opponentFactor;
 
@@ -280,7 +280,7 @@ public class ClinchEngine {
                     }
                 }
 
-                double staminaModifier = (attacker.stamina < attacker.cardio / 4) ? 0.85 : 1.0;
+                double staminaModifier = (attacker.stamina < 125) ? 0.85 : 1.0;
                 int attackSkill = isPunch ? attacker.punchSkill : attacker.kickSkill;
 
                 // --- Arm health modifier: reduces strength/defense slightly if arm is damaged ---
@@ -370,7 +370,7 @@ public class ClinchEngine {
                 // -----------------------------
                 // POSITIONAL WORK (only if no strike was done)
                 // -------
-                double staminaFactor = 0.5 + (attacker.stamina / (double) attacker.cardio) * 0.5;
+                double staminaFactor = 0.5 + (attacker.stamina / 500.0) * 0.5;
                 double takedownScore = attacker.takedownSkill * staminaFactor;
                 double clinchScore = attacker.clinchSkill * staminaFactor;
 
@@ -382,7 +382,7 @@ public class ClinchEngine {
                     // -----------------------------
                     // POSITIONAL WORK (only if no strike was done)
                     // -----------------------------
-                    staminaFactor = attacker.stamina / (double) attacker.cardio;
+                    staminaFactor = attacker.stamina / 500.0;
 
                     // Determine intent
                     double breakIntent = 0.35 * staminaFactor + 0.35 * Math.max(0, -relativeClinch) / 50.0 + 0.30 * (TakeTurn.clinchPosition == ClinchPosition.BACK_CONTROL ? 1.0 : 0.0);
