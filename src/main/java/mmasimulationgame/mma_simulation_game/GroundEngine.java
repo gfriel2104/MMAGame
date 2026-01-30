@@ -348,7 +348,7 @@ public class GroundEngine {
      * Executes successful takedown.
      */
     private static void executSuccessfulTakedown(Fighter attacker, Fighter defender,
-                                                 double attackPower, double defensePower) {
+                                                 double attackPower, double defensePower) throws InterruptedException {
         output.accept(attacker.name + " takes " + defender.name + " down successfully!");
         Referee.recordActivity();
 
@@ -407,7 +407,7 @@ public class GroundEngine {
     /**
      * Converts failed takedown to clinch.
      */
-    private static void convertFailedTakedownToClinch(Fighter attacker, Fighter defender) {
+    private static void convertFailedTakedownToClinch(Fighter attacker, Fighter defender) throws InterruptedException {
         output.accept(attacker.name + " keeps hold and forces a clinch!");
 
         TakeTurn.isClinch = true;
@@ -548,7 +548,7 @@ public class GroundEngine {
     /**
      * Applies positional stamina drain.
      */
-    private static void applyGroundStaminaDrain(Fighter advantaged, Fighter disadvantaged) {
+    private static void applyGroundStaminaDrain(Fighter advantaged, Fighter disadvantaged) throws InterruptedException {
         double topBaseDrain;
         double bottomBaseDrain;
 

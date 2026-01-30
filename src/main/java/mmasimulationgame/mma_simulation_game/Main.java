@@ -160,9 +160,11 @@ public class Main {
 
             // End of round - recovery and judging
             if (!fightStopped) {
-                output.accept("--------------------");
-                FighterRecovery.recoverFighter(fighterA);
-                FighterRecovery.recoverFighter(fighterB);
+                if (round < 3) {
+                    output.accept("--------------------");
+                    FighterRecovery.recoverFighter(fighterA);
+                    FighterRecovery.recoverFighter(fighterB);
+                }
 
                 // Score the round
                 Judging.calculateJudgeScores(

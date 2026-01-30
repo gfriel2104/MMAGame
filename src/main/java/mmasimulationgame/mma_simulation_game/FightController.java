@@ -13,7 +13,7 @@ import javafx.scene.control.TextArea;
  * - Fight commentary text
  * - Round information
  *
- * This controller initializes test fighters and handles fight execution
+ * This controller loads fighters from the database and handles fight execution
  * on a background thread with UI updates.
  *
  * @author MMA Simulation Game
@@ -64,101 +64,102 @@ public class FightController {
     // ========================================
 
     /**
-     * Initializes the controller and creates test fighters.
+     * Initializes the controller and loads fighters from database.
      *
      * Called automatically by JavaFX after FXML loading.
-     * Creates two fighters with predefined stats for testing.
+     * Loads the default fighters from the database.
      */
     @FXML
     public void initialize() {
-        // Create test fighters
-        fighterA = createSkipMaster();
-        fighterB = createGroundDummy();
-    }
+        // Initialize database
+        FighterDatabase.initialize();
 
-    /**
-     * Creates "Skip Master" fighter - grappling specialist.
-     *
-     * @return Configured grappling-focused fighter
-     */
-    private Fighter createSkipMaster() {
-        return new Fighter(
-                "Skip Master",
-                1, 1,                      // Minimal punching/kicking
-                1, 100,                    // Minimal clinch, max grappling
-                50, 50,                    // Moderate takedown/defense
-                100,                       // Max submission
-                50,                        // Moderate defense
-                500, 250, 250, 250,       // Health, body, leg, arm
-                600,                       // High stamina
-                60,                        // High speed
-                100, 100,                  // Max strength/cardio
-                10, 10,                    // Low punch tendencies
-                5, 5,                      // Low kick tendencies
-                50,                        // Moderate aggression
-                100,                       // Max wrestle tendency
-                0.0, 0                     // Initial control time/oxygen
-        );
-    }
+        // Load default fighters from database
+        Fighter[] defaultFighters = FighterDatabase.getDefaultFighters();
+        fighterA = defaultFighters[0];
+        fighterB = defaultFighters[1];
 
-    /**
-     * Creates "Ground Dummy" fighter - weak opponent for testing.
-     *
-     * @return Configured weak fighter
-     */
-    private Fighter createGroundDummy() {
-        return new Fighter(
-                "Ground Dummy",
-                1, 1,                      // Minimal punching/kicking
-                100, 1,                    // Max clinch, minimal grappling
-                1, 10,                     // Minimal takedown, low defense
-                1,                         // Minimal submission
-                30,                        // Low defense
-                500, 250, 250, 250,       // Health, body, leg, arm
-                600,                       // High stamina
-                50,                        // Moderate speed
-                30, 100,                   // Low strength, max cardio
-                10, 10,                    // Low punch tendencies
-                5, 5,                      // Low kick tendencies
-                1,                         // Minimal aggression
-                100,                       // Max wrestle tendency
-                0.0, 0                     // Initial control time/oxygen
-        );
+        System.out.println("Loaded fighters: " + fighterA.name + " vs " + fighterB.name);
     }
 
     // ========================================
-    // FIGHT CONTROL
+    // FIGHTER SELECTION (for future UI)
     // ========================================
 
     /**
-     * Handles the fight button click event.
+     * Sets the fighters for the match.
+     * This method can be called before starting a fight to use custom fighters.
      *
-     * Clears the display and starts a fight on a background thread.
-     * Updates are sent back to the UI thread via callbacks.
+     * @param fighterAId Database ID of fighter A
+     * @param fighterBId Database ID of fighter B
+     */
+    public void setFighters(int fighterAId, int fighterBId) {
+        this.fighterA = FighterDatabase.getFighterById(fighterAId);
+        this.fighterB = FighterDatabase.getFighterById(fighterBId);
+
+        if (this.fighterA == null || this.fighterB == null) {
+            System.err.println("Error loading fighters from database, using defaults");
+            Fighter[] defaults = FighterDatabase.getDefaultFighters();
+            if (this.fighterA == null) this.fighterA = defaults[0];
+            if (this.fighterB == null) this.fighterB = defaults[1];
+        }
+    }
+
+    /**
+     * Sets the fighters for the match by name.
+     *
+     * @param fighterAName Name of fighter A
+     * @param fighterBName Name of fighter B
+     */
+    public void setFightersByName(String fighterAName, String fighterBName) {
+        this.fighterA = FighterDatabase.getFighterByName(fighterAName);
+        this.fighterB = FighterDatabase.getFighterByName(fighterBName);
+
+        if (this.fighterA == null || this.fighterB == null) {
+            System.err.println("Error loading fighters from database, using defaults");
+            Fighter[] defaults = FighterDatabase.getDefaultFighters();
+            if (this.fighterA == null) this.fighterA = defaults[0];
+            if (this.fighterB == null) this.fighterB = defaults[1];
+        }
+    }
+
+    // ========================================
+    // FIGHT EXECUTION
+    // ========================================
+
+    /**
+     * Starts the fight on a background thread.
+     *
+     * Creates a new thread to run the fight simulation while updating
+     * the UI with fight commentary and stats.
      */
     @FXML
-    protected void onFightButtonClick() {
-        // Clear previous fight text
+    public void startFight() {
         fightText.clear();
 
-        // Run fight on background thread to avoid blocking UI
-        Thread fightThread = new Thread(() -> {
+        new Thread(() -> {
             try {
+                // Display fighter names
+                Platform.runLater(() -> {
+                    fighterAName.setText(fighterA.name);
+                    fighterBName.setText(fighterB.name);
+                    updateStatsDisplay(new Fighter[]{fighterA, fighterB});
+                });
+
+                // Run fight
                 Main.runFight(
-                        this::appendFightText,                              // Fight commentary callback
-                        fighters -> updateFighterStats(fighters[0], fighters[1]),  // Stats update callback
-                        this::appendRoundInfo,                              // Round info callback
+                        this::appendToFightText,
+                        this::updateStatsDisplay,
+                        this::updateRoundDisplay,
                         fighterA,
                         fighterB
                 );
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-        });
 
-        // Set as daemon so it doesn't prevent application exit
-        fightThread.setDaemon(true);
-        fightThread.start();
+            } catch (InterruptedException e) {
+                Platform.runLater(() ->
+                        fightText.appendText("\n\nFight interrupted: " + e.getMessage()));
+            }
+        }).start();
     }
 
     // ========================================
@@ -166,72 +167,73 @@ public class FightController {
     // ========================================
 
     /**
-     * Updates both fighters' stats display.
+     * Appends text to the fight commentary area.
+     * Thread-safe method for updating UI from background thread.
      *
-     * Must be called on JavaFX application thread.
-     * Displays health, body, leg, stamina, and cuts for each fighter.
-     *
-     * @param fighterA First fighter
-     * @param fighterB Second fighter
+     * @param text Text to append
      */
-    public void updateFighterStats(Fighter fighterA, Fighter fighterB) {
-        Platform.runLater(() -> {
-            // Update Fighter A
-            fighterAName.setText(fighterA.name);
-            fighterAStats.clear();
-            fighterAStats.appendText(buildStatsText(fighterA));
+    private void appendToFightText(String text) {
+        Platform.runLater(() -> fightText.appendText(text + "\n"));
+    }
 
-            // Update Fighter B
-            fighterBName.setText(fighterB.name);
-            fighterBStats.clear();
-            fighterBStats.appendText(buildStatsText(fighterB));
+    /**
+     * Updates the stats display for both fighters.
+     * Thread-safe method for updating UI from background thread.
+     *
+     * @param fighters Array containing [fighterA, fighterB]
+     */
+    private void updateStatsDisplay(Fighter[] fighters) {
+        Platform.runLater(() -> {
+            fighterAStats.setText(buildStatsText(fighters[0]));
+            fighterBStats.setText(buildStatsText(fighters[1]));
         });
+    }
+
+    /**
+     * Updates the round information display.
+     * Thread-safe method for updating UI from background thread.
+     *
+     * @param round Round text to display
+     */
+    private void updateRoundDisplay(String round) {
+        Platform.runLater(() -> roundInfo.setText(round));
     }
 
     /**
      * Builds formatted stats text for a fighter.
      *
-     * @param fighter Fighter to build stats for
+     * @param fighter Fighter to display stats for
      * @return Formatted stats string
      */
     private String buildStatsText(Fighter fighter) {
-        return String.format(
-                "Health: %d\nBody: %d\nLeg: %d\nStamina: %d\nCuts: %d",
-                fighter.health,
-                fighter.bodyHealth,
-                fighter.legHealth,
-                fighter.stamina,
-                fighter.cuts
+        return String.format("""
+                Health: %d/%d
+                Body: %d/%d
+                Leg: %d/%d
+                Arm: %d/%d
+                Stamina: %d/%d
+                
+                Skills:
+                Punch: %d | Kick: %d
+                Clinch: %d | Grappling: %d
+                Takedown: %d | TD Def: %d
+                Submission: %d | Defense: %d
+                
+                Attributes:
+                Speed: %d | Strength: %d
+                Cardio: %d
+                """,
+                fighter.health, fighter.maxHealth,
+                fighter.bodyHealth, fighter.maxBodyHealth,
+                fighter.legHealth, fighter.maxLegHealth,
+                fighter.armHealth, fighter.maxArmHealth,
+                fighter.stamina, fighter.cardio,
+                fighter.punchSkill, fighter.kickSkill,
+                fighter.clinchSkill, fighter.grapplingSkill,
+                fighter.takedownSkill, fighter.takedownDefSkill,
+                fighter.submissionSkill, fighter.defense,
+                fighter.speed, fighter.strength,
+                fighter.cardio
         );
-    }
-
-    /**
-     * Appends a message to the fight commentary text area.
-     *
-     * Called from background thread, uses Platform.runLater for thread safety.
-     * Auto-scrolls to bottom after adding text.
-     *
-     * @param message Message to append
-     */
-    public void appendFightText(String message) {
-        Platform.runLater(() -> {
-            fightText.appendText(message + "\n");
-            fightText.setScrollTop(Double.MAX_VALUE); // Auto-scroll to bottom
-        });
-    }
-
-    /**
-     * Appends a message to the round information text area.
-     *
-     * Called from background thread, uses Platform.runLater for thread safety.
-     * Auto-scrolls to bottom after adding text.
-     *
-     * @param message Message to append
-     */
-    public void appendRoundInfo(String message) {
-        Platform.runLater(() -> {
-            roundInfo.appendText(message + "\n");
-            roundInfo.setScrollTop(Double.MAX_VALUE); // Auto-scroll to bottom
-        });
     }
 }

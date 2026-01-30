@@ -393,7 +393,7 @@ public class ClinchEngine {
     /**
      * Applies stamina drain for clinch control.
      */
-    private static void applyStaminaDrain(Fighter attacker, Fighter defender) {
+    private static void applyStaminaDrain(Fighter attacker, Fighter defender) throws InterruptedException {
         int attackerLoss = Math.max(MIN_CLINCH_STAMINA,
                 (int) ((CLINCH_SKILL_STAMINA_DIVISOR / attacker.clinchSkill + CARDIO_STAMINA_DIVISOR / attacker.cardio)));
         int defenderLoss = Math.max(MIN_CLINCH_STAMINA,
@@ -450,7 +450,7 @@ public class ClinchEngine {
     /**
      * Checks if control is broken or maintained.
      */
-    private static boolean checkControlBreak(Fighter attacker, Fighter defender) {
+    private static boolean checkControlBreak(Fighter attacker, Fighter defender) throws InterruptedException {
         double relativeClinch = (TakeTurn.clinchController == attacker)
                 ? attacker.clinchSkill - defender.clinchSkill
                 : (TakeTurn.clinchController == defender)
@@ -561,7 +561,7 @@ public class ClinchEngine {
     /**
      * Attempts to break the clinch.
      */
-    private static boolean attemptClinchBreak(Fighter attacker, Fighter defender) {
+    private static boolean attemptClinchBreak(Fighter attacker, Fighter defender) throws InterruptedException {
         double attackerPower = (attacker.clinchSkill * 0.7 + attacker.strength * 0.3) * (0.8 + Math.random() * 0.4);
         double defenderPower = (defender.clinchSkill * 0.7 + defender.strength * 0.3) * (0.8 + Math.random() * 0.4);
 
@@ -664,7 +664,7 @@ public class ClinchEngine {
      * Handles landed clinch strike (implementation compressed for token efficiency).
      */
     private static void handleLandedClinchStrike(Fighter attacker, Fighter defender,
-                                                 boolean isPunch, boolean targetHead, boolean isLegKick, double staminaModifier, int attackSkill) {
+                                                 boolean isPunch, boolean targetHead, boolean isLegKick, double staminaModifier, int attackSkill) throws InterruptedException {
         int basePower = (int) ((attacker.strength * 0.7 + attackSkill * 0.3) * staminaModifier);
         if (TakeTurn.clinchController != null && TakeTurn.clinchController != attacker) {
             basePower *= DISADVANTAGED_DAMAGE_BONUS;
@@ -789,7 +789,7 @@ public class ClinchEngine {
     /**
      * Tries position skips.
      */
-    private static boolean tryPositionSkips(Fighter attacker, Fighter defender) {
+    private static boolean tryPositionSkips(Fighter attacker, Fighter defender) throws InterruptedException {
         RankedClinchPosition current = getRankedPosition(attacker, defender);
 
         for (int r = current.rank + 2; r <= RankedClinchPosition.ADVANTAGED_BACK_CONTROL.rank; r++) {
@@ -833,7 +833,7 @@ public class ClinchEngine {
     /**
      * Advances position normally (compressed).
      */
-    private static void advancePosition(Fighter attacker, Fighter defender) {
+    private static void advancePosition(Fighter attacker, Fighter defender) throws InterruptedException {
         boolean attackerHasControl = (TakeTurn.clinchController == attacker);
         boolean defenderHasControl = (TakeTurn.clinchController == defender);
 
