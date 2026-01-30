@@ -426,8 +426,8 @@ public class ClinchEngine {
                                 if (attemptClinchSkip(attacker, defender, current, target)) {
                                     Referee.recordActivity();
                                     int skippedPositions = target.rank - current.rank;
-                                    output.accept(attacker.name + " EXPLODES into a dominant clinch transition, skipping " +
-                                            (skippedPositions - 1) + " position(s)!");
+                                    output.accept(attacker.name + " EXPLODES into a dominant clinch transition, skipping from " +
+                                            current.name() + " to " + target.name());
 
                                     TakeTurn.clinchController = attacker;
 

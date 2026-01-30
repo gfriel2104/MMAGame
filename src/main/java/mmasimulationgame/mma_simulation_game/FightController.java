@@ -21,24 +21,24 @@ public class FightController {
     public void initialize() {
         fighterA = new Fighter(
                 "Skip Master",
-                1, 1, 100, 100, 0, 50, 100,  // Max grappling, high takedown
+                1, 1, 1, 100, 50, 50, 100,  // Max grappling, high takedown
                 50,
                 500, 250, 250, 250,
                 600, 60, 100, 100,            // High stamina, max strength/cardio
                 10, 10, 5, 5,
-                90, 95,                       // High aggression, very high wrestle tendency
+                50, 100,                       // High aggression, very high wrestle tendency
                 0.0, 0
         );
 
 // Weak opponent - easy to dominate
         fighterB = new Fighter(
                 "Ground Dummy",
-                1, 1, 100, 50, 1, 10, 0,      // Minimal grappling
+                1, 1, 100, 1, 1, 10, 1,      // Minimal grappling
                 30,
                 500, 250, 250, 250,
                 600, 50, 30, 100,              // Low stamina, weak, poor cardio
                 10, 10, 5, 5,
-                20, 5,
+                1, 100,
                 0.0, 0
         );
     }

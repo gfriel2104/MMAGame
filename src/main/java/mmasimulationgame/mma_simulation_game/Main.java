@@ -91,11 +91,15 @@ public class Main {
                 }
                 try {
                     double deltaTime = roundTime - previousRoundTime;
-                    TakeTurn.takeTurn(
-                            attacker, defender, deltaTime
-                    );
+
+                    // Execute the turn (SINGLE CALL - BUG FIX #1)
+                    TakeTurn.takeTurn(attacker, defender, deltaTime);
+
+                    // Update fight time immediately after turn execution
+                    TakeTurn.currentFightTime += deltaTime;
 
                     previousRoundTime = roundTime;
+
                     // --- Update round time based on aggression ---
                     double avgAggression = (fighterA.aggressionTendency + fighterB.aggressionTendency) / 2.0;
                     double secondsPerTurn = 20 - (avgAggression * 0.15);
@@ -132,9 +136,8 @@ public class Main {
                     }
                     output.accept(fighterBStats);
 
-                    TakeTurn.takeTurn(attacker, defender, deltaTime);
-                    TakeTurn.currentFightTime += deltaTime;  // Update fight time
-
+                    // REMOVED: Duplicate TakeTurn.takeTurn() call (BUG FIX #1)
+                    // REMOVED: Duplicate TakeTurn.currentFightTime update (BUG FIX #1)
 
                     // Update fighter stats live
                     if (fighterConsumer != null) {
@@ -202,18 +205,22 @@ public class Main {
             if (fighterAWins > fighterBWins) output.accept(fighterA.name + " wins! ===");
             else if (fighterBWins > fighterAWins) output.accept(fighterB.name + " wins! ===");
             else output.accept("Draw! ===");
-        } else if (TakeTurn.inSubmission && (fighterA.health <= 0 || fighterA.bodyHealth <= 0 || fighterA.legHealth <= 0 || fighterA.armHealth <= 0)) {
-            output.accept(fighterB.name + " wins by submission! ===");
-        } else if (TakeTurn.inSubmission && (fighterB.health <= 0 || fighterB.bodyHealth <= 0 || fighterB.legHealth <= 0 || fighterB.armHealth <= 0)) {
-            output.accept(fighterA.name + " wins by submission! ===");
-        } else if (fighterA.health <= 0 || fighterA.bodyHealth <= 0 || fighterA.legHealth <= 0 || fighterA.armHealth <= 0) {
-            output.accept(fighterB.name + " wins by KO/TKO! ===");
-        } else if (fighterB.health <= 0 || fighterB.bodyHealth <= 0 || fighterB.legHealth <= 0 || fighterB.armHealth <= 0) {
-            output.accept(fighterA.name + " wins by KO/TKO! ===");
+        } else if (fighterA.oxygen <= 0) {
+            output.accept("\n=== " + fighterB.name + " wins by submission (choke)! ===");
+        } else if (fighterB.oxygen <= 0) {
+            output.accept("\n=== " + fighterA.name + " wins by submission (choke)! ===");
+        } else if (TakeTurn.inSubmission && (fighterA.armHealth <= 0 || fighterA.legHealth <= 0)) {
+            output.accept("\n=== " + fighterB.name + " wins by submission (limb)! ===");
+        } else if (TakeTurn.inSubmission && (fighterB.armHealth <= 0 || fighterB.legHealth <= 0)) {
+            output.accept("\n=== " + fighterA.name + " wins by submission (limb)! ===");
+        } else if (fighterA.health <= 0 || fighterA.bodyHealth <= 0) {
+            output.accept("\n=== " + fighterB.name + " wins by KO/TKO! ===");
+        } else if (fighterB.health <= 0 || fighterB.bodyHealth <= 0) {
+            output.accept("\n=== " + fighterA.name + " wins by KO/TKO! ===");
         } else if (fighterA.cuts <= 0) {
-            output.accept(fighterB.name + " wins by Doctor's Stoppage! ===");
-        } else if (fighterA.cuts <= 0) {
-            output.accept(fighterA.name + " wins by Doctor's Stoppage! ===");
+            output.accept("\n=== " + fighterB.name + " wins by Doctor's Stoppage! ===");
+        } else if (fighterB.cuts <= 0) {
+            output.accept("\n=== " + fighterA.name + " wins by Doctor's Stoppage! ===");
         }
 
     }
