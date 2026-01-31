@@ -651,12 +651,15 @@ public class ClinchEngine {
         defender.armHealth -= armDamage;
         output.accept(defender.name + " takes " + armDamage + " damage to the arm from the blocked clinch strike!");
 
-        boolean breakClinch = Counters.attemptCounterClinchBreak(defender, attacker, TakeTurn.clinchPosition);
-        if (breakClinch) {
-            output.accept(defender.name + " uses the opening to break the clinch!");
-            TakeTurn.isClinch = false;
-        } else {
-            Stamina.reduceStamina(defender, 2, "for failing to disengage from the clinch");
+        // Only attempt counter clinch break if clinchPosition is not null
+        if (TakeTurn.clinchPosition != null) {
+            boolean breakClinch = Counters.attemptCounterClinchBreak(defender, attacker, TakeTurn.clinchPosition);
+            if (breakClinch) {
+                output.accept(defender.name + " uses the opening to break the clinch!");
+                TakeTurn.isClinch = false;
+            } else {
+                Stamina.reduceStamina(defender, 2, "for failing to disengage from the clinch");
+            }
         }
     }
 

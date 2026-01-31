@@ -24,8 +24,8 @@ public class MMA_Simulation_Game extends Application {
     // CONSTANTS
     // ========================================
 
-    /** FXML file for the fight screen UI */
-    private static final String FXML_FILE = "fight-screen.fxml";
+    /** FXML file for the fighter selection screen UI */
+    private static final String FXML_FILE = "fighter-selection.fxml";
 
     /** Default window width in pixels */
     private static final int WINDOW_WIDTH = 1000;
@@ -43,7 +43,8 @@ public class MMA_Simulation_Game extends Application {
     /**
      * Starts the JavaFX application.
      *
-     * Loads the fight screen FXML, creates the scene, and displays the window.
+     * Loads the fighter selection screen FXML first, allowing users to choose
+     * fighters before proceeding to the fight screen.
      *
      * @param stage Primary stage provided by JavaFX
      * @throws IOException If FXML file cannot be loaded

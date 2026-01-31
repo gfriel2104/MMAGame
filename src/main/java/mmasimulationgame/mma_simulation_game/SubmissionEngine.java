@@ -290,11 +290,22 @@ public class SubmissionEngine {
      */
     private static void selectCounterSubmission(Fighter attacker, Fighter defender) {
         output.accept("Counter guillotine");
+
+        // Set ground state
         TakeTurn.isGround = true;
         TakeTurn.groundPosition = GroundPosition.FULL_GUARD;
+        TakeTurn.groundController = attacker;  // FIXED: Set ground controller
+
+        // Set submission type
         TakeTurn.submissionType = ChokeSubmission.GUILLOTINE;
         TakeTurn.inChokeSubmission = true;
+
         output.accept("Submission is a Counter Guillotine!");
+
+        // FIXED: Set submission state
+        TakeTurn.inSubmission = true;
+        TakeTurn.submissionAttacker = attacker;
+        TakeTurn.submissionDefender = defender;
     }
 
     /**
@@ -333,17 +344,27 @@ public class SubmissionEngine {
     static void submissionTurn(Fighter attacker, Fighter defender) {
         if (!TakeTurn.inSubmission) return;
 
+        // Use the actual submission attacker/defender, not the turn attacker/defender
+        Fighter submissionAttacker = TakeTurn.submissionAttacker;
+        Fighter submissionDefender = TakeTurn.submissionDefender;
+
+        if (submissionAttacker == null || submissionDefender == null) {
+            output.accept("ERROR: Submission state corrupted, clearing submission");
+            TakeTurn.inSubmission = false;
+            return;
+        }
+
         // Calculate base escape chance
         double baseEscapeChance = calculateBaseEscapeChance();
 
         // Apply modifiers
-        double escapeChance = calculateFinalEscapeChance(baseEscapeChance, attacker, defender);
+        double escapeChance = calculateFinalEscapeChance(baseEscapeChance, submissionAttacker, submissionDefender);
 
         // Roll for escape
         if (RandomNumber.randomDouble() <= escapeChance) {
-            executeSubmissionEscape(attacker, defender);
+            executeSubmissionEscape(submissionAttacker, submissionDefender);
         } else {
-            executeSubmissionDamage(attacker, defender);
+            executeSubmissionDamage(submissionAttacker, submissionDefender);
         }
     }
 
@@ -400,7 +421,7 @@ public class SubmissionEngine {
     /**
      * Executes successful submission escape.
      */
-    private static void executeSubmissionEscape(Fighter attacker, Fighter defender) {
+    private static void executeSubmissionEscape(Fighter submissionAttacker, Fighter submissionDefender) {
         if (TakeTurn.isClinch) {
             TakeTurn.isClinch = false;
             TakeTurn.isGround = true;
@@ -414,18 +435,18 @@ public class SubmissionEngine {
         TakeTurn.inChokeSubmission = false;
         TakeTurn.inLimbSubmission = false;
 
-        // Reset oxygen
-        attacker.oxygen = 100;
-        defender.oxygen = 100;
+        // Reset oxygen - FIXED: use correct parameter names
+        submissionAttacker.oxygen = 100;
+        submissionDefender.oxygen = 100;
 
-        output.accept(defender.name + " escapes the submission attempt!");
+        output.accept(submissionDefender.name + " escapes the submission attempt!");
     }
 
     /**
      * Applies submission damage (choke or limb).
      */
-    private static void executeSubmissionDamage(Fighter attacker, Fighter defender) {
-        output.accept(TakeTurn.submissionAttacker.name + " is locked in a submission is still in the submission.");
+    private static void executeSubmissionDamage(Fighter submissionAttacker, Fighter submissionDefender) {
+        output.accept(submissionAttacker.name + " is locked in a submission is still in the submission.");
 
         if (TakeTurn.submissionType instanceof ChokeSubmission) {
             applyChokeDamage();

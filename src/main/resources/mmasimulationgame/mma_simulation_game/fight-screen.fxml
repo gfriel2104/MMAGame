@@ -41,15 +41,15 @@
                        text="Fighter A"
                        style="-fx-font-weight: bold; -fx-font-size: 14px;"/>
 
-                <!-- Portrait placeholder -->
+                <!-- Portrait -->
                 <ImageView fx:id="fighterAImage"
-                           fitWidth="140"
-                           fitHeight="160"
+                           fitWidth="180"
+                           fitHeight="180"
                            preserveRatio="true"
                            pickOnBounds="true"
                            smooth="true">
                     <image>
-                        <Image url="@images/fighterA.png"/>
+                        <Image url="@images/AverageMMAFighter.png"/>
                     </image>
                 </ImageView>
 
@@ -97,15 +97,15 @@
                        text="Fighter B"
                        style="-fx-font-weight: bold; -fx-font-size: 14px;"/>
 
-                <!-- Portrait placeholder -->
+                <!-- Portrait -->
                 <ImageView fx:id="fighterBImage"
-                           fitWidth="140"
-                           fitHeight="160"
+                           fitWidth="180"
+                           fitHeight="180"
                            preserveRatio="true"
                            pickOnBounds="true"
                            smooth="true">
                     <image>
-                        <Image url="@images/fighterB.png"/>
+                        <Image url="@images/EliteMMAFighter.png"/>
                     </image>
                 </ImageView>
 

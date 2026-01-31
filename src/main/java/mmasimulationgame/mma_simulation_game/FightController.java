@@ -4,6 +4,7 @@ import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
+import javafx.scene.image.ImageView;
 
 /**
  * JavaFX controller for the fight screen interface.
@@ -49,6 +50,14 @@ public class FightController {
     @FXML
     private TextArea roundInfo;
 
+    /** ImageView for Fighter A's picture */
+    @FXML
+    private ImageView fighterAImage;
+
+    /** ImageView for Fighter B's picture */
+    @FXML
+    private ImageView fighterBImage;
+
     // ========================================
     // FIGHTER DATA
     // ========================================
@@ -79,6 +88,9 @@ public class FightController {
         fighterA = defaultFighters[0];
         fighterB = defaultFighters[1];
 
+        // Load default fighter images
+        loadFighterImages(FighterDatabase.DEFAULT_FIGHTER_A_ID, FighterDatabase.DEFAULT_FIGHTER_B_ID);
+
         System.out.println("Loaded fighters: " + fighterA.name + " vs " + fighterB.name);
     }
 
@@ -103,6 +115,16 @@ public class FightController {
             if (this.fighterA == null) this.fighterA = defaults[0];
             if (this.fighterB == null) this.fighterB = defaults[1];
         }
+        
+        // Load fighter images
+        loadFighterImages(fighterAId, fighterBId);
+        
+        // Display fighter names immediately
+        fighterAName.setText(fighterA.name);
+        fighterBName.setText(fighterB.name);
+        
+        // Display fighter stats immediately
+        updateStatsDisplay(new Fighter[]{fighterA, fighterB});
     }
 
     /**
@@ -126,6 +148,15 @@ public class FightController {
     // ========================================
     // FIGHT EXECUTION
     // ========================================
+
+    /**
+     * Event handler for the fight button click (called by FXML).
+     * Alias for startFight() to match FXML onAction.
+     */
+    @FXML
+    public void onFightButtonClick() {
+        startFight();
+    }
 
     /**
      * Starts the fight on a background thread.
@@ -236,4 +267,65 @@ public class FightController {
                 fighter.cardio
         );
     }
+
+    /**
+     * Loads the fighter images based on their database picture settings.
+     *
+     * @param fighterAId Fighter A's database ID
+     * @param fighterBId Fighter B's database ID
+     */
+    private void loadFighterImages(int fighterAId, int fighterBId) {
+        // Get fighter data to access fightPicture field
+        FighterDatabase.FighterData dataA = FighterDatabase.getAllFighters().stream()
+                .filter(f -> f.id == fighterAId)
+                .findFirst()
+                .orElse(null);
+
+        FighterDatabase.FighterData dataB = FighterDatabase.getAllFighters().stream()
+                .filter(f -> f.id == fighterBId)
+                .findFirst()
+                .orElse(null);
+
+        // Load images
+        if (dataA != null && fighterAImage != null) {
+            try {
+                javafx.scene.image.Image imageA = new javafx.scene.image.Image(
+                        getClass().getResourceAsStream("images/" + dataA.fightPicture)
+                );
+                
+                if (imageA.isError()) {
+                    System.err.println("Failed to load image for Fighter A: images/" + dataA.fightPicture);
+                } else {
+                    fighterAImage.setImage(imageA);
+                    System.out.println("Loaded Fighter A image: " + dataA.fightPicture);
+                }
+            } catch (Exception e) {
+                System.err.println("Exception loading Fighter A image: " + e.getMessage());
+                e.printStackTrace();
+            }
+        } else {
+            System.err.println("Fighter A data or ImageView is null");
+        }
+
+        if (dataB != null && fighterBImage != null) {
+            try {
+                javafx.scene.image.Image imageB = new javafx.scene.image.Image(
+                        getClass().getResourceAsStream("images/" + dataB.fightPicture)
+                );
+                
+                if (imageB.isError()) {
+                    System.err.println("Failed to load image for Fighter B: images/" + dataB.fightPicture);
+                } else {
+                    fighterBImage.setImage(imageB);
+                    System.out.println("Loaded Fighter B image: " + dataB.fightPicture);
+                }
+            } catch (Exception e) {
+                System.err.println("Exception loading Fighter B image: " + e.getMessage());
+                e.printStackTrace();
+            }
+        } else {
+            System.err.println("Fighter B data or ImageView is null");
+        }
+    }
+
 }

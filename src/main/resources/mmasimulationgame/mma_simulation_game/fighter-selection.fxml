@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.shape.Rectangle?>
+<?import javafx.scene.text.Text?>
+
+<BorderPane xmlns:fx="http://javafx.com/fxml"
+            fx:controller="mmasimulationgame.mma_simulation_game.FighterSelectionController"
+            style="-fx-background-color: #8B0000;">
+
+    <!-- ================= CENTER CONTENT ================= -->
+    <center>
+        <VBox spacing="20" alignment="CENTER" style="-fx-background-color: #8B0000;">
+            <padding>
+                <Insets top="30" right="40" bottom="30" left="40"/>
+            </padding>
+
+            <!-- Top Section: Large Fighter Displays -->
+            <HBox spacing="40" alignment="CENTER" prefHeight="400">
+                
+                <!-- Fighter A Display (Left) -->
+                <VBox spacing="10" alignment="CENTER" prefWidth="300">
+                    <!-- Large Fighter A Image -->
+                    <StackPane prefWidth="250" prefHeight="300">
+                        <Rectangle width="250" height="300" 
+                                   style="-fx-fill: #2b2b2b; -fx-stroke: #FFD700; -fx-stroke-width: 3;"/>
+                        <ImageView fx:id="fighterAImage"
+                                   fitWidth="250"
+                                   fitHeight="300"
+                                   preserveRatio="false"
+                                   pickOnBounds="true"
+                                   smooth="true"/>
+                    </StackPane>
+                    
+                    <!-- Fighter A Name (Auto-scaling) -->
+                    <StackPane prefWidth="250" prefHeight="50" alignment="CENTER">
+                        <Text fx:id="fighterANameText"
+                              text="FIGHTER A"
+                              style="-fx-fill: #FFD700; -fx-font-weight: bold; -fx-font-family: 'Arial Black';"
+                              wrappingWidth="240"
+                              textAlignment="CENTER"/>
+                    </StackPane>
+                </VBox>
+
+                <!-- VS Label (Center) -->
+                <VBox alignment="CENTER" prefWidth="150">
+                    <Label text="VS."
+                           style="-fx-text-fill: white; -fx-font-size: 48px; -fx-font-weight: bold; -fx-font-family: 'Impact';"/>
+                </VBox>
+
+                <!-- Fighter B Display (Right) -->
+                <VBox spacing="10" alignment="CENTER" prefWidth="300">
+                    <!-- Large Fighter B Image -->
+                    <StackPane prefWidth="250" prefHeight="300">
+                        <Rectangle width="250" height="300" 
+                                   style="-fx-fill: #2b2b2b; -fx-stroke: #4169E1; -fx-stroke-width: 3;"/>
+                        <ImageView fx:id="fighterBImage"
+                                   fitWidth="250"
+                                   fitHeight="300"
+                                   preserveRatio="false"
+                                   pickOnBounds="true"
+                                   smooth="true"/>
+                    </StackPane>
+                    
+                    <!-- Fighter B Name (Auto-scaling) -->
+                    <StackPane prefWidth="250" prefHeight="50" alignment="CENTER">
+                        <Text fx:id="fighterBNameText"
+                              text="FIGHTER B"
+                              style="-fx-fill: #4169E1; -fx-font-weight: bold; -fx-font-family: 'Arial Black';"
+                              wrappingWidth="240"
+                              textAlignment="CENTER"/>
+                    </StackPane>
+                </VBox>
+                
+            </HBox>
+
+            <!-- Fighter Grid Section -->
+            <VBox spacing="15" alignment="CENTER">
+                
+                <!-- Grid Container with ScrollPane -->
+                <ScrollPane fx:id="gridScrollPane"
+                            fitToWidth="true"
+                            hbarPolicy="NEVER"
+                            vbarPolicy="AS_NEEDED"
+                            prefHeight="280"
+                            style="-fx-background: transparent; -fx-background-color: transparent;">
+                    
+                    <!-- Fighter Grid (10 per row, max 2 rows visible, scrollable for more) -->
+                    <GridPane fx:id="fighterGrid"
+                              hgap="10"
+                              vgap="10"
+                              alignment="CENTER"
+                              style="-fx-background-color: transparent;">
+                    </GridPane>
+                    
+                </ScrollPane>
+
+                <!-- Instructions -->
+                <Label text="Click a fighter to select for Fighter A, click another for Fighter B | Arrow Keys to Navigate | Enter to Select"
+                       style="-fx-text-fill: #FFD700; -fx-font-size: 12px; -fx-font-weight: bold;"/>
+                
+            </VBox>
+
+            <!-- Error Label -->
+            <Label fx:id="errorLabel"
+                   style="-fx-text-fill: #FF6B6B; -fx-font-size: 16px; -fx-font-weight: bold;"
+                   minHeight="25"/>
+
+            <!-- Action Buttons -->
+            <HBox spacing="20" alignment="CENTER">
+                
+                <Button fx:id="unselectButton"
+                        text="UNSELECT"
+                        onAction="#onUnselectClick"
+                        prefWidth="140"
+                        prefHeight="45"
+                        disable="true"
+                        style="-fx-font-size: 16px; -fx-background-color: #6b0000; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5;"/>
+                
+                <Button fx:id="startFightButton"
+                        text="START FIGHT"
+                        onAction="#onConfirmClick"
+                        prefWidth="180"
+                        prefHeight="45"
+                        disable="true"
+                        style="-fx-font-size: 18px; -fx-background-color: #FFD700; -fx-text-fill: #000000; -fx-font-weight: bold; -fx-background-radius: 5;"/>
+                
+                <Button text="BACK"
+                        onAction="#onBackClick"
+                        prefWidth="140"
+                        prefHeight="45"
+                        style="-fx-font-size: 16px; -fx-background-color: #2b2b2b; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5;"/>
+                
+            </HBox>
+
+        </VBox>
+    </center>
+
+</BorderPane>
