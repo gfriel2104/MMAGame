@@ -104,6 +104,25 @@ public class Main {
         Referee.initialize(DEFAULT_BREAK_SENSITIVITY, DEFAULT_CUT_SENSITIVITY);
         TakeTurn.currentFightTime = 0.0;
 
+        // Apply pre-fight attribute modifiers
+        FighterDatabase.FighterData dataA = FighterDatabase.getAllFighters().stream()
+                .filter(f -> f.name.equals(fighterA.name))
+                .findFirst()
+                .orElse(null);
+
+        FighterDatabase.FighterData dataB = FighterDatabase.getAllFighters().stream()
+                .filter(f -> f.name.equals(fighterB.name))
+                .findFirst()
+                .orElse(null);
+
+        if (dataA != null && dataB != null) {
+            PrefightAttributeModifier.applyAllModifiers(
+                    fighterA, fighterB,
+                    dataA, dataB
+            );
+        }
+
+
         // Main round loop
         while (!fightStopped && round <= TOTAL_ROUNDS && bothFightersActive(fighterA, fighterB)) {
 
