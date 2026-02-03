@@ -74,6 +74,9 @@ public class Main {
     // MAIN FIGHT LOOP
     // ========================================
 
+    /** Callback invoked after each turn completes, allowing the caller to pause execution */
+    private static Runnable turnCompleteCallback;
+
     /**
      * Runs a complete MMA fight simulation.
      *
@@ -90,6 +93,29 @@ public class Main {
             Consumer<String> roundConsumer,
             Fighter fighterA,
             Fighter fighterB) throws InterruptedException {
+        runFight(out, fighterConsumer, roundConsumer, fighterA, fighterB, null);
+    }
+
+    /**
+     * Runs a complete MMA fight simulation with turn-by-turn control.
+     *
+     * @param out Output consumer for fight text
+     * @param fighterConsumer Consumer for live fighter stat updates
+     * @param roundConsumer Consumer for round information
+     * @param fighterA First fighter
+     * @param fighterB Second fighter
+     * @param onTurnComplete Callback invoked after each turn; can block to wait for user input
+     * @throws InterruptedException If thread is interrupted
+     */
+    public static void runFight(
+            Consumer<String> out,
+            Consumer<Fighter[]> fighterConsumer,
+            Consumer<String> roundConsumer,
+            Fighter fighterA,
+            Fighter fighterB,
+            Runnable onTurnComplete) throws InterruptedException {
+
+        turnCompleteCallback = onTurnComplete;
 
         output = out;
 
@@ -128,6 +154,8 @@ public class Main {
             );
         }
 
+        // Wait for user to advance past pre-fight info
+        waitForTurnAdvance();
 
         // Main round loop
         while (!fightStopped && round <= TOTAL_ROUNDS && bothFightersActive(fighterA, fighterB)) {
@@ -138,6 +166,9 @@ public class Main {
 
             // Reset per-round state
             RoundStats roundStats = initializeRound(fighterA, fighterB, round);
+
+            // Wait for user to advance past round announcement
+            waitForTurnAdvance();
 
             // Turn loop
             while (roundTime < ROUND_DURATION && bothFightersActive(fighterA, fighterB)) {
@@ -171,7 +202,15 @@ public class Main {
                     // Display stats
                     outputFighterStats(fighterA, fighterB, fighterConsumer);
 
+                    // Wait for user to advance to next turn
+                    waitForTurnAdvance();
+
                 } catch (FightStoppedException e) {
+                    // Flush the turn's combat text as its own screen
+                    outputFighterStats(fighterA, fighterB, fighterConsumer);
+                    waitForTurnAdvance();
+                    // Announce result on a separate screen
+                    announceStoppageMethod(fighterA, fighterB);
                     fightStopped = true;
                     return;
                 }
@@ -211,6 +250,9 @@ public class Main {
                     fighterBScores[j] -= deductionsB;
                 }
                 Referee.resetRoundDeductions();
+
+                // Wait for user to advance past round summary
+                waitForTurnAdvance();
             } else {
                 output.accept("\n=== Fight ended by stoppage! ===");
             }
@@ -424,11 +466,11 @@ public class Main {
 
             output.accept("\n=== Fight Result: ");
             if (fighterAWins > fighterBWins) {
-                output.accept(fighterA.name + " wins! ===");
+                output.accept("=== " + fighterA.name + " wins by decision! ===");
             } else if (fighterBWins > fighterAWins) {
-                output.accept(fighterB.name + " wins! ===");
+                output.accept("=== " + fighterB.name + " wins by decision! ===");
             } else {
-                output.accept("Draw! ===");
+                output.accept("=== Draw! ===");
             }
         } else {
             // Stoppage - determine method
@@ -443,24 +485,38 @@ public class Main {
         // Check submissions (oxygen or limbs)
         if (TakeTurn.inSubmission &&
                 (fighterA.oxygen <= 0 || fighterA.armHealth <= 0 || fighterA.legHealth <= 0)) {
-            output.accept(fighterB.name + " wins by submission! ===");
+            output.accept("=== " + fighterB.name + " wins by submission! ===");
         } else if (TakeTurn.inSubmission &&
                 (fighterB.oxygen <= 0 || fighterB.armHealth <= 0 || fighterB.legHealth <= 0)) {
-            output.accept(fighterA.name + " wins by submission! ===");
+            output.accept("=== " + fighterA.name + " wins by submission! ===");
         }
         // Check KO/TKO
         else if (fighterA.health <= 0 || fighterA.bodyHealth <= 0 ||
                 fighterA.armHealth <= 0 || fighterA.legHealth <= 0 || fighterA.oxygen <= 0) {
-            output.accept(fighterB.name + " wins by KO/TKO! ===");
+            output.accept("=== " + fighterB.name + " wins by KO/TKO! ===");
         } else if (fighterB.health <= 0 || fighterB.bodyHealth <= 0 ||
                 fighterB.armHealth <= 0 || fighterB.legHealth <= 0 || fighterB.oxygen <= 0) {
-            output.accept(fighterA.name + " wins by KO/TKO! ===");
+            output.accept("=== " + fighterA.name + " wins by KO/TKO! ===");
         }
         // Check doctor stoppage
         else if (Referee.shouldStopForCuts(fighterA)) {
-            output.accept(fighterB.name + " wins by Doctor's Stoppage! ===");
+            output.accept("=== " + fighterB.name + " wins by Doctor's Stoppage! ===");
         } else if (Referee.shouldStopForCuts(fighterB)) {
-            output.accept(fighterA.name + " wins by Doctor's Stoppage! ===");
+            output.accept("=== " + fighterA.name + " wins by Doctor's Stoppage! ===");
+        }
+    }
+
+    // ========================================
+    // TURN SYNCHRONIZATION
+    // ========================================
+
+    /**
+     * Blocks the fight thread until the user advances to the next turn.
+     * If no callback is set, returns immediately (original behaviour).
+     */
+    private static void waitForTurnAdvance() {
+        if (turnCompleteCallback != null) {
+            turnCompleteCallback.run();
         }
     }
 

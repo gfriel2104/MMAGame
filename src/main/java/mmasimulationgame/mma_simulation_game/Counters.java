@@ -531,7 +531,6 @@ public class Counters {
         // Check for KO
         if (attacker.health <= 0) {
             output.accept(attacker.name + " has been KO'd!");
-            output.accept(defender.name + " wins by KO/TKO! ===");
             throw new Main.FightStoppedException();
         }
     }
@@ -562,7 +561,6 @@ public class Counters {
 
             if (Referee.shouldStopForCuts(defender)) {
                 output.accept(defender.name + " is bleeding badly!");
-                output.accept(attacker.name + " wins by Doctor's Stoppage! ===");
                 throw new Main.FightStoppedException();
             }
         }

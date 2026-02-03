@@ -5,6 +5,9 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.KeyCode;
+
+import java.util.concurrent.CountDownLatch;
 
 /**
  * JavaFX controller for the fight screen interface.
@@ -67,6 +70,19 @@ public class FightController {
 
     /** Second fighter in the match */
     private Fighter fighterB;
+
+    // ========================================
+    // TURN-BY-TURN PLAYBACK STATE
+    // ========================================
+
+    /** Latch that blocks the fight thread until the user presses spacebar */
+    private volatile CountDownLatch turnLatch;
+
+    /** Buffer collecting output lines for the current turn */
+    private final StringBuilder turnBuffer = new StringBuilder();
+
+    /** Whether a fight is currently in progress */
+    private volatile boolean fightInProgress = false;
 
     // ========================================
     // INITIALIZATION
@@ -159,14 +175,32 @@ public class FightController {
     }
 
     /**
-     * Starts the fight on a background thread.
+     * Starts the fight on a background thread with turn-by-turn playback.
      *
-     * Creates a new thread to run the fight simulation while updating
-     * the UI with fight commentary and stats.
+     * Creates a new thread to run the fight simulation. After each turn,
+     * the fight thread blocks until the user presses spacebar to advance.
+     * Each spacebar press clears the text area and shows the next turn.
      */
     @FXML
     public void startFight() {
         fightText.clear();
+        fightInProgress = true;
+
+        // Register spacebar listener on the scene
+        Platform.runLater(() -> {
+            fightText.getScene().setOnKeyPressed(event -> {
+                if (event.getCode() == KeyCode.SPACE && fightInProgress) {
+                    // Release the fight thread to continue to the next turn
+                    CountDownLatch latch = turnLatch;
+                    if (latch != null) {
+                        latch.countDown();
+                    }
+                    event.consume();
+                }
+            });
+            // Ensure the scene can receive key events
+            fightText.getScene().getRoot().requestFocus();
+        });
 
         new Thread(() -> {
             try {
@@ -177,20 +211,58 @@ public class FightController {
                     updateStatsDisplay(new Fighter[]{fighterA, fighterB});
                 });
 
-                // Run fight
+                // Run fight with turn-by-turn callback
                 Main.runFight(
-                        this::appendToFightText,
+                        this::bufferFightText,
                         this::updateStatsDisplay,
                         this::updateRoundDisplay,
                         fighterA,
-                        fighterB
+                        fighterB,
+                        this::onTurnComplete
                 );
 
             } catch (InterruptedException e) {
                 Platform.runLater(() ->
                         fightText.appendText("\n\nFight interrupted: " + e.getMessage()));
+            } finally {
+                // Flush any remaining buffered text (fight result / stoppage)
+                flushRemainingBuffer();
+                fightInProgress = false;
+                // Remove the key listener when the fight is over
+                Platform.runLater(() -> {
+                    if (fightText.getScene() != null) {
+                        fightText.getScene().setOnKeyPressed(null);
+                    }
+                });
             }
         }).start();
+    }
+
+    /**
+     * Called by the fight thread after each turn completes.
+     *
+     * Flushes the buffered turn text to the TextArea, then blocks
+     * the fight thread until the user presses spacebar.
+     */
+    private void onTurnComplete() {
+        // Flush buffered text to the UI
+        String turnText = turnBuffer.toString();
+        turnBuffer.setLength(0);
+
+        // Create latch BEFORE updating UI so it's ready when spacebar is pressed
+        turnLatch = new CountDownLatch(1);
+
+        Platform.runLater(() -> {
+            fightText.clear();
+            fightText.setText(turnText);
+        });
+
+        // Block fight thread until spacebar is pressed
+        try {
+            turnLatch.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     // ========================================
@@ -205,6 +277,31 @@ public class FightController {
      */
     private void appendToFightText(String text) {
         Platform.runLater(() -> fightText.appendText(text + "\n"));
+    }
+
+    /**
+     * Buffers fight text for the current turn.
+     * Text is accumulated and displayed all at once when the turn completes.
+     *
+     * @param text Text to buffer
+     */
+    private void bufferFightText(String text) {
+        turnBuffer.append(text).append("\n");
+    }
+
+    /**
+     * Flushes any remaining buffered text to the UI (e.g., fight result).
+     * Does not wait for spacebar — just displays the final output.
+     */
+    private void flushRemainingBuffer() {
+        if (turnBuffer.length() > 0) {
+            String remaining = turnBuffer.toString();
+            turnBuffer.setLength(0);
+            Platform.runLater(() -> {
+                fightText.clear();
+                fightText.setText(remaining);
+            });
+        }
     }
 
     /**
@@ -237,35 +334,50 @@ public class FightController {
      * @return Formatted stats string
      */
     private String buildStatsText(Fighter fighter) {
-        return String.format("""
+        StringBuilder sb = new StringBuilder();
+        sb.append(String.format("""
                 Health: %d/%d
                 Body: %d/%d
                 Leg: %d/%d
                 Arm: %d/%d
-                Stamina: %d/%d
-                
+                Stamina: %d/%d""",
+                fighter.health, fighter.maxHealth,
+                fighter.bodyHealth, fighter.maxBodyHealth,
+                fighter.legHealth, fighter.maxLegHealth,
+                fighter.armHealth, fighter.maxArmHealth,
+                fighter.stamina, fighter.maxStamina));
+
+        // Show cuts if the fighter is cut
+        if (fighter.isCut) {
+            sb.append(String.format("\nCuts: %d/100", fighter.cuts));
+        }
+
+        // Show oxygen if the fighter is being choked
+        if (TakeTurn.inChokeSubmission && TakeTurn.submissionDefender == fighter) {
+            sb.append(String.format("\nOxygen: %d/100", (int) fighter.oxygen));
+        }
+
+        sb.append(String.format("""
+
+
                 Skills:
                 Punch: %d | Kick: %d
                 Clinch: %d | Grappling: %d
                 Takedown: %d | TD Def: %d
                 Submission: %d | Defense: %d
-                
+
                 Attributes:
                 Speed: %d | Strength: %d
                 Cardio: %d
                 """,
-                fighter.health, fighter.maxHealth,
-                fighter.bodyHealth, fighter.maxBodyHealth,
-                fighter.legHealth, fighter.maxLegHealth,
-                fighter.armHealth, fighter.maxArmHealth,
-                fighter.stamina, fighter.cardio,
                 fighter.punchSkill, fighter.kickSkill,
                 fighter.clinchSkill, fighter.grapplingSkill,
                 fighter.takedownSkill, fighter.takedownDefSkill,
                 fighter.submissionSkill, fighter.defense,
                 fighter.speed, fighter.strength,
-                fighter.cardio
-        );
+                fighter.cardio));
+
+        return sb.toString();
     }
 
     /**

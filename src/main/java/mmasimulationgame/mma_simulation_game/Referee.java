@@ -202,12 +202,12 @@ public class Referee {
             output.accept("The referee has seen enough! Fighters are stood up due to lack of activity.");
             TakeTurn.isGround = false;
             TakeTurn.groundController = null;
-            TakeTurn.groundPosition = null;
+            TakeTurn.groundPosition = GroundPosition.FULL_GUARD;
         } else if (TakeTurn.isClinch) {
             output.accept("The referee breaks the clinch due to lack of activity!");
             TakeTurn.isClinch = false;
             TakeTurn.clinchController = null;
-            TakeTurn.clinchPosition = null;
+            TakeTurn.clinchPosition = ClinchPosition.FIFTY_FIFTY;
         }
     }
 
