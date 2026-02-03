@@ -357,11 +357,13 @@ public class StrikingEngine {
             // Blocked punches damage defender's arms
             int armDamage = BLOCKED_PUNCH_ARM_MIN + RandomNumber.randomInt(BLOCKED_PUNCH_ARM_RANGE);
             defender.armHealth -= armDamage;
+            if (defender.armHealth < 1) defender.armHealth = 1;
             output.accept(defender.name + " takes " + armDamage + " damage to the arm from the block!");
         } else if (!isLegKick) {
             // Blocked body kicks damage defender's arms
             int armDamage = BLOCKED_KICK_ARM_MIN + RandomNumber.randomInt(BLOCKED_KICK_ARM_RANGE);
             defender.armHealth -= armDamage;
+            if (defender.armHealth < 1) defender.armHealth = 1;
             output.accept(defender.name + " takes " + armDamage + " damage to the arm from the blocked kick!");
         }
 

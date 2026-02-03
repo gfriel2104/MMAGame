@@ -649,6 +649,7 @@ public class ClinchEngine {
 
         int armDamage = BLOCKED_CLINCH_ARM_MIN + RandomNumber.randomInt(BLOCKED_CLINCH_ARM_RANGE);
         defender.armHealth -= armDamage;
+        if (defender.armHealth < 1) defender.armHealth = 1;
         output.accept(defender.name + " takes " + armDamage + " damage to the arm from the blocked clinch strike!");
 
         // Only attempt counter clinch break if clinchPosition is not null
@@ -730,6 +731,7 @@ public class ClinchEngine {
             if (defender.speed < 0) defender.speed = 0;
         } else if (isLegKick) {
             defender.legHealth -= damage;
+            if (defender.legHealth < 1) defender.legHealth = 1;
         } else {
             defender.bodyHealth -= damage;
         }

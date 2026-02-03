@@ -332,6 +332,7 @@ public class GroundEngine {
                     // --- Arm damage for blocked ground strikes ---
                     int armDamage = 4 + RandomNumber.randomInt(6); // small random damage 4-9
                     defender.armHealth -= armDamage;
+                    if (defender.armHealth < 1) defender.armHealth = 1;
                     output.accept(defender.name + " takes " + armDamage + " damage to the arm from the blocked ground strike!");
 
                     boolean standup = Counters.attemptCounterGroundStandup(defender, attacker, TakeTurn.groundPosition);
@@ -380,7 +381,10 @@ public class GroundEngine {
                             }
                         }
                     }
-                    else defender.bodyHealth -= damage;
+                    else {
+                        defender.bodyHealth -= damage;
+                        if (defender.bodyHealth < 1) defender.bodyHealth = 1;
+                    }
 
                     if (illegalStrike) {
                         output.accept(advantaged.name + " lands punches to the back of " + defender.name + "'s head for " + damage + " damage! ILLEGAL STRIKE!");
