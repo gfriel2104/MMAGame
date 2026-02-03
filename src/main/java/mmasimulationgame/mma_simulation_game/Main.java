@@ -54,6 +54,12 @@ public class Main {
     /** Default referee cut sensitivity */
     private static final int DEFAULT_CUT_SENSITIVITY = 50;
 
+    /** Default referee vision */
+    private static final int DEFAULT_VISION = 50;
+
+    /** Default referee strictness */
+    private static final int DEFAULT_STRICTNESS = 50;
+
     // ========================================
     // STATIC FIELDS
     // ========================================
@@ -101,7 +107,7 @@ public class Main {
         int[] fighterBScores = new int[NUMBER_OF_JUDGES];
 
         // Initialize referee
-        Referee.initialize(DEFAULT_BREAK_SENSITIVITY, DEFAULT_CUT_SENSITIVITY);
+        Referee.initialize(DEFAULT_BREAK_SENSITIVITY, DEFAULT_CUT_SENSITIVITY, DEFAULT_VISION, DEFAULT_STRICTNESS);
         TakeTurn.currentFightTime = 0.0;
 
         // Apply pre-fight attribute modifiers
@@ -196,6 +202,15 @@ public class Main {
                         fighterA.controlTime, fighterB.controlTime,
                         roundStats.fighterAOxygenDealtStart, roundStats.fighterBOxygenDealtStart
                 );
+
+                // Apply point deductions for fouls this round
+                int deductionsA = Referee.getPointDeductions(fighterA);
+                int deductionsB = Referee.getPointDeductions(fighterB);
+                for (int j = 0; j < NUMBER_OF_JUDGES; j++) {
+                    fighterAScores[j] -= deductionsA;
+                    fighterBScores[j] -= deductionsB;
+                }
+                Referee.resetRoundDeductions();
             } else {
                 output.accept("\n=== Fight ended by stoppage! ===");
             }

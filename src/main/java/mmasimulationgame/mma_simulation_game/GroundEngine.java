@@ -35,6 +35,22 @@ public class GroundEngine {
         // Roll outcome
         double successChance = attackPower / (attackPower + defensePower);  // ratio 0-1
         if (RandomNumber.randomDouble() <= successChance) {
+            // Dirty fighter check for illegal cage grab (defender grabs cage to prevent takedown)
+            // Only possible in clinch from CAGE_CONTROL or BACK_CONTROL positions
+            // 0 = 0%, 1 = 2%, 2 = 4%, 3 = 6%, 4 = 8%, 5 = 10%
+            if (TakeTurn.isClinch && (TakeTurn.clinchPosition == ClinchPosition.CAGE_CONTROL
+                    || TakeTurn.clinchPosition == ClinchPosition.BACK_CONTROL)) {
+                int illegalChance = defender.dirtyFighterTendency * 2;
+                if (illegalChance > 0 && RandomNumber.randomInt(100) < illegalChance) {
+                    // Cage grab negates the takedown — fighters remain in current clinch position
+                    output.accept(defender.name + " grabs the cage to stuff the takedown by " + attacker.name + "! ILLEGAL MOVE!");
+                    Referee.checkFoulVision(defender);
+                    Stamina.reduceStamina(attacker, 15 + RandomNumber.randomInt(5), "for failed takedown");
+                    Stamina.reduceStamina(defender, 6 + RandomNumber.randomInt(4), "for defending takedown");
+                    return;
+                }
+            }
+
             // Successful takedown
             output.accept(attacker.name + " takes " + defender.name + " down successfully!");
             Referee.recordActivity();
@@ -331,6 +347,17 @@ public class GroundEngine {
                     boolean crit = RandomNumber.randomInt(100) <= advantaged.punchSkill / 10;
                     if (crit) damage *= 1.5;
 
+                    // Dirty fighter check for illegal strikes from back control
+                    // 0 = 0%, 1 = 2%, 2 = 4%, 3 = 6%, 4 = 8%, 5 = 10%
+                    boolean illegalStrike = false;
+                    if (TakeTurn.groundPosition == GroundPosition.BACK_CONTROL) {
+                        int illegalChance = advantaged.dirtyFighterTendency * 2;
+                        if (illegalChance > 0 && RandomNumber.randomInt(100) < illegalChance) {
+                            illegalStrike = true;
+                            damage = (int) (damage * 1.5);
+                        }
+                    }
+
                     if (targetHead) {
                         defender.health -= damage;
                         if (targetHead) {
@@ -355,8 +382,13 @@ public class GroundEngine {
                     }
                     else defender.bodyHealth -= damage;
 
-                    output.accept(advantaged.name + " hits " +
-                            defender.name + (targetHead ? " with a head punch for " + damage + " damage" : " with a body punch for " + damage + " damage"));
+                    if (illegalStrike) {
+                        output.accept(advantaged.name + " lands punches to the back of " + defender.name + "'s head for " + damage + " damage! ILLEGAL STRIKE!");
+                        Referee.checkFoulVision(advantaged);
+                    } else {
+                        output.accept(advantaged.name + " hits " +
+                                defender.name + (targetHead ? " with a head punch for " + damage + " damage" : " with a body punch for " + damage + " damage"));
+                    }
 
                     Stamina.reduceStamina(advantaged, Math.max(3, damage / 3), "for ground striking");
                     Stamina.reduceStamina(defender, Math.max(4, damage / 2), "from ground strikes");

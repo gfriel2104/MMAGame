@@ -693,10 +693,41 @@ public class ClinchEngine {
             damage = (int) (basePower * (0.3 + RandomNumber.randomInt(40) / 100.0));
         }
 
+        // Dirty fighter check for illegal groin strike (knee/kick to body or leg)
+        // 0 = 0%, 1 = 2%, 2 = 4%, 3 = 6%, 4 = 8%, 5 = 10%
+        boolean illegalGroinStrike = false;
+        if (!isPunch && !targetHead) {
+            int illegalChance = attacker.dirtyFighterTendency * 2;
+            if (illegalChance > 0 && RandomNumber.randomInt(100) < illegalChance) {
+                illegalGroinStrike = true;
+            }
+        }
+
+        // Dirty fighter check for illegal headbutt (punch to head, not in back control)
+        // 0 = 0%, 1 = 2%, 2 = 4%, 3 = 6%, 4 = 8%, 5 = 10%
+        boolean illegalHeadbutt = false;
+        if (isPunch && targetHead && TakeTurn.clinchPosition != ClinchPosition.BACK_CONTROL) {
+            int illegalChance = attacker.dirtyFighterTendency * 2;
+            if (illegalChance > 0 && RandomNumber.randomInt(100) < illegalChance) {
+                illegalHeadbutt = true;
+                damage = (int) (damage * 1.5);
+            }
+        }
+
         // Apply damage and cuts
         if (targetHead) {
             defender.health -= damage;
-            processClinchCuts(defender, damage);
+            if (illegalHeadbutt) {
+                // Headbutt causes much larger cut damage
+                processHeadbuttCuts(defender, damage);
+            } else {
+                processClinchCuts(defender, damage);
+            }
+        } else if (illegalGroinStrike) {
+            // Illegal groin strike - damage goes to body, reduces speed
+            defender.bodyHealth -= damage;
+            defender.speed -= 5;
+            if (defender.speed < 0) defender.speed = 0;
         } else if (isLegKick) {
             defender.legHealth -= damage;
         } else {
@@ -704,14 +735,21 @@ public class ClinchEngine {
         }
 
         String actionText;
-        if (isPunch) {
+        if (illegalHeadbutt) {
+            actionText = attacker.name + " headbutts " + defender.name + " for " + damage + " damage! ILLEGAL STRIKE!";
+        } else if (isPunch) {
             actionText = attacker.name + " lands a " + (heavy ? "heavy" : "short") + " " +
                     (targetHead ? "head" : "body") + " punch in the clinch for " + damage + " damage!";
+        } else if (illegalGroinStrike) {
+            actionText = attacker.name + " drives a knee into " + defender.name + "'s groin for " + damage + " damage! ILLEGAL STRIKE!";
         } else {
             actionText = attacker.name + " drives a " + (heavy ? "brutal" : "short") + " knee to the " +
                     (targetHead ? "head" : isLegKick ? "leg" : "body") + " for " + damage + " damage!";
         }
         output.accept(actionText);
+        if (illegalGroinStrike || illegalHeadbutt) {
+            Referee.checkFoulVision(attacker);
+        }
         Referee.recordActivity();
 
         Stamina.reduceStamina(attacker, Math.max(3, damage / 3), "for clinch striking");
@@ -734,6 +772,29 @@ public class ClinchEngine {
             }
         } else {
             int cutDamage = damage / EXISTING_CUT_DIVISOR;
+            defender.cuts -= cutDamage;
+            if (defender.cuts < 0) defender.cuts = 0;
+        }
+    }
+
+    /**
+     * Processes cuts from illegal headbutts (much more damaging to cuts).
+     */
+    private static void processHeadbuttCuts(Fighter defender, int damage) {
+        if (!defender.isCut) {
+            // Headbutt causes 5x more laceration damage (divisor of 5 instead of 25)
+            int cutDamage = damage / 5;
+            defender.lacerationResistance -= cutDamage;
+            if (defender.lacerationResistance < 0) defender.lacerationResistance = 0;
+
+            int cutRoll = RandomNumber.randomInt(100);
+            if (cutRoll > defender.lacerationResistance) {
+                defender.isCut = true;
+                output.accept(defender.name + " has been CUT by the headbutt!");
+            }
+        } else {
+            // Headbutt causes 5x more damage to existing cuts (divisor of 2 instead of 10)
+            int cutDamage = damage / 2;
             defender.cuts -= cutDamage;
             if (defender.cuts < 0) defender.cuts = 0;
         }

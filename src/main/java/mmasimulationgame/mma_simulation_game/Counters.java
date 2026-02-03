@@ -486,6 +486,14 @@ public class Counters {
             return; // No counter
         }
 
+        // Dirty fighter check for illegal soccer kick
+        // 0 = 0%, 1 = 2%, 2 = 4%, 3 = 6%, 4 = 8%, 5 = 10%
+        boolean illegalSoccerKick = false;
+        int illegalChance = defender.dirtyFighterTendency * 2;
+        if (illegalChance > 0 && RandomNumber.randomInt(100) < illegalChance) {
+            illegalSoccerKick = true;
+        }
+
         // Execute counter knee
         double staminaModifier = defender.stamina < defender.cardio / TIRED_STAMINA_DIVISOR
                 ? COUNTER_KNEE_TIRED_MOD
@@ -495,14 +503,27 @@ public class Counters {
         int basePower = (int) ((defender.strength * COUNTER_KNEE_STRENGTH_MULT) + attackSkill);
         int damage = (int) (basePower * (0.35 + Math.random() * 0.35) * COUNTER_KNEE_DAMAGE_MULT);
 
+        // Soccer kick is an ultra crit (700-1300 damage) and instantly rocks opponent
+        if (illegalSoccerKick) {
+            damage = 700 + RandomNumber.randomInt(600);
+            attacker.rockedTurns = 5;
+        }
+
         attacker.health -= damage;
 
         // Stamina costs
         Stamina.reduceStamina(defender, 10, "for landing a counter knee");
         Stamina.reduceStamina(attacker, 12, "from eating a counter knee");
 
-        output.accept(defender.name +
-                " COUNTERS the takedown with a BRUTAL knee to the face for " + damage + " damage!");
+        if (illegalSoccerKick) {
+            output.accept(defender.name +
+                    " lands a SOCCER KICK to " + attacker.name + "'s head for " + damage + " damage! ILLEGAL STRIKE!");
+            output.accept(attacker.name + " is ROCKED!");
+            Referee.checkFoulVision(defender);
+        } else {
+            output.accept(defender.name +
+                    " COUNTERS the takedown with a BRUTAL knee to the face for " + damage + " damage!");
+        }
 
         // Process cuts
         processCutDamage(defender, attacker, damage);

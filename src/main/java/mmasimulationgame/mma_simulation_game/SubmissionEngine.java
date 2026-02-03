@@ -494,6 +494,13 @@ public class SubmissionEngine {
         // Check for knockout
         if (target.oxygen <= 0) {
             output.accept(TakeTurn.submissionDefender.name + " has been choked unconscious!");
+
+            // Dirty fighter check - attacker holds choke after the finish
+            // 0 = 0%, 1 = 2%, 2 = 4%, 3 = 6%, 4 = 8%, 5 = 10%
+            int illegalChance = TakeTurn.submissionAttacker.dirtyFighterTendency * 2;
+            if (illegalChance > 0 && RandomNumber.randomInt(100) < illegalChance) {
+                output.accept(TakeTurn.submissionAttacker.name + " holds on to the choke! The referee has to physically pull " + TakeTurn.submissionAttacker.name + " off!");
+            }
         }
     }
 
@@ -537,6 +544,13 @@ public class SubmissionEngine {
         if (target.armHealth <= 0) {
             output.accept(target.name + " taps out! " +
                     TakeTurn.submissionAttacker.name + " wins by submission!");
+
+            // Dirty fighter check - attacker holds submission after the tap
+            // 0 = 0%, 1 = 2%, 2 = 4%, 3 = 6%, 4 = 8%, 5 = 10%
+            int illegalChance = TakeTurn.submissionAttacker.dirtyFighterTendency * 2;
+            if (illegalChance > 0 && RandomNumber.randomInt(100) < illegalChance) {
+                output.accept(TakeTurn.submissionAttacker.name + " holds on to the submission! The referee has to physically pull " + TakeTurn.submissionAttacker.name + " off!");
+            }
         }
     }
 
@@ -552,6 +566,13 @@ public class SubmissionEngine {
         if (target.legHealth <= 0) {
             output.accept(target.name + " taps out! " +
                     TakeTurn.submissionAttacker.name + " wins by submission!");
+
+            // Dirty fighter check - attacker holds submission after the tap
+            // 0 = 0%, 1 = 2%, 2 = 4%, 3 = 6%, 4 = 8%, 5 = 10%
+            int illegalChance = TakeTurn.submissionAttacker.dirtyFighterTendency * 2;
+            if (illegalChance > 0 && RandomNumber.randomInt(100) < illegalChance) {
+                output.accept(TakeTurn.submissionAttacker.name + " holds on to the submission! The referee has to physically pull " + TakeTurn.submissionAttacker.name + " off!");
+            }
         }
     }
 

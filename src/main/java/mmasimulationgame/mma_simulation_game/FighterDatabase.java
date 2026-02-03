@@ -84,6 +84,7 @@ public class FighterDatabase {
                 body_kick_tendency INTEGER NOT NULL,
                 aggression_tendency INTEGER NOT NULL,
                 wrestle_tendency INTEGER NOT NULL,
+                dirty_fighter_tendency INTEGER NOT NULL DEFAULT 0,
                 laceration_resistance INTEGER NOT NULL DEFAULT 100,
                 fight_picture TEXT NOT NULL DEFAULT 'AverageMMAFighter.png',
                 height_inches INTEGER NOT NULL DEFAULT 70,
@@ -151,6 +152,7 @@ public class FighterDatabase {
                 60, 20,           // high kick tendency, body kick tendency
                 25,             // aggression
                 20,            // wrestle tendency
+                5,             // dirty fighter tendency
                 100,             // laceration resistance
                 "KarateFighter.png",
                 70, 170,
@@ -176,6 +178,7 @@ public class FighterDatabase {
                 50, 30,           // high kick tendency, body kick tendency
                 60,             // aggression
                 15,             // wrestle tendency
+                5,             // dirty fighter tendency
                 100,             // laceration resistance
                 "Boxing.png",
                 70, 170,
@@ -198,6 +201,7 @@ public class FighterDatabase {
                 60, 30,           // high kick tendency, body kick tendency
                 90,             // aggression
                 25,             // wrestle tendency
+                5,             // dirty fighter tendency (very dirty fighter - 10% chance)
                 100,             // laceration resistance
                 "StreetFighter.png",
                 70, 170,
@@ -220,6 +224,7 @@ public class FighterDatabase {
                 40, 30,           // high kick tendency, body kick tendency
                 55,             // aggression
                 20,             // wrestle tendency
+                5,             // dirty fighter tendency
                 100,             // laceration resistance
                 "Kickboxer.png",
                 70, 170,
@@ -242,6 +247,7 @@ public class FighterDatabase {
                 35, 30,           // high kick tendency, body kick tendency
                 70,             // aggression
                 30,             // wrestle tendency
+                5,             // dirty fighter tendency
                 100,             // laceration resistance
                 "ThaiBoxer.png",
                 70, 170,
@@ -264,6 +270,7 @@ public class FighterDatabase {
                 40, 40,           // high kick tendency, body kick tendency
                 55,             // aggression
                 90,             // wrestle tendency
+                5,             // dirty fighter tendency
                 100,             // laceration resistance
                 "Wrestler.png",
                 70, 170,
@@ -286,6 +293,7 @@ public class FighterDatabase {
                 40, 35,           // high kick tendency, body kick tendency
                 45,             // aggression
                 85,             // wrestle tendency
+                5,             // dirty fighter tendency
                 100,             // laceration resistance
                 "BJJPlayer.png",
                 70, 170,
@@ -308,6 +316,7 @@ public class FighterDatabase {
                 50, 50,           // high kick tendency, body kick tendency
                 50,             // aggression
                 50,             // wrestle tendency
+                5,             // dirty fighter tendency
                 100,             // laceration resistance
                 "AverageMMAFighter.png",
                 70, 170,
@@ -330,6 +339,7 @@ public class FighterDatabase {
                 50, 30,           // high kick tendency, body kick tendency
                 55,             // aggression
                 55,             // wrestle tendency
+                5,             // dirty fighter tendency
                 100,             // laceration resistance
                 "EliteMMAFighter.png",
                 70, 170,
@@ -344,6 +354,7 @@ public class FighterDatabase {
                 500, 250, 250, 250, 600,  // health stats
                 70, 70, 70,  // speed, strength, cardio
                 50, 50, 50, 50, 50, 50,  // tendencies
+                5,  // dirty fighter tendency
                 100, "AverageMMAFighter.png",
                 66, 155,  // 5'6", 155 lbs
                 0, false, 0,
@@ -357,6 +368,7 @@ public class FighterDatabase {
                 500, 250, 250, 250, 600,
                 70, 70, 70,
                 50, 50, 50, 50, 50, 50,
+                5,  // dirty fighter tendency
                 100, "AverageMMAFighter.png",
                 70, 170,// 5'10", 170 lbs
                 0, false, 0,
@@ -370,6 +382,7 @@ public class FighterDatabase {
                 500, 250, 250, 250, 600,
                 70, 70, 70,
                 50, 50, 50, 50, 50, 50,
+                5,  // dirty fighter tendency
                 100, "AverageMMAFighter.png",
                 74, 185,// 6'2", 185 lbs
                 0, false, 0,
@@ -383,6 +396,7 @@ public class FighterDatabase {
                 500, 250, 250, 250, 600,
                 70, 70, 70,
                 50, 50, 50, 50, 50, 50,
+                5,  // dirty fighter tendency
                 100, "AverageMMAFighter.png",
                 76, 205,// 6'4", 205 lbs
                 0, false, 0,
@@ -431,9 +445,9 @@ public class FighterDatabase {
                 max_health, max_body_health, max_leg_health, max_arm_health,
                 max_stamina, stamina, speed, strength, cardio,
                 head_punch_tendency, punch_tendency, high_kick_tendency, body_kick_tendency,
-                aggression_tendency, wrestle_tendency, laceration_resistance, fight_picture,
+                aggression_tendency, wrestle_tendency, dirty_fighter_tendency, laceration_resistance, fight_picture,
                 height_inches, weight_lbs, momentum, is_hometown_fighter, career_fights, injury
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """;
 
         try (Connection conn = connect();
@@ -467,14 +481,15 @@ public class FighterDatabase {
             pstmt.setInt(26, data.bodyKickTendency);
             pstmt.setInt(27, data.aggressionTendency);
             pstmt.setInt(28, data.wrestleTendency);
-            pstmt.setInt(29, data.lacerationResistance);
-            pstmt.setString(30, data.fightPicture);
-            pstmt.setInt(31, data.heightInches);
-            pstmt.setInt(32, data.weightLbs);
-            pstmt.setInt(33, data.momentum);
-            pstmt.setInt(34, data.isHometownFighter ? 1 : 0);
-            pstmt.setInt(35, data.careerFights);
-            pstmt.setString(36, data.injury);
+            pstmt.setInt(29, data.dirtyFighterTendency);
+            pstmt.setInt(30, data.lacerationResistance);
+            pstmt.setString(31, data.fightPicture);
+            pstmt.setInt(32, data.heightInches);
+            pstmt.setInt(33, data.weightLbs);
+            pstmt.setInt(34, data.momentum);
+            pstmt.setInt(35, data.isHometownFighter ? 1 : 0);
+            pstmt.setInt(36, data.careerFights);
+            pstmt.setString(37, data.injury);
 
             pstmt.executeUpdate();
             
@@ -604,7 +619,7 @@ public class FighterDatabase {
                 max_health = ?, max_body_health = ?, max_leg_health = ?, max_arm_health = ?,
                 max_stamina = ?, stamina = ?, speed = ?, strength = ?, cardio = ?,
                 head_punch_tendency = ?, punch_tendency = ?, high_kick_tendency = ?, body_kick_tendency = ?,
-                aggression_tendency = ?, wrestle_tendency = ?, laceration_resistance = ?, fight_picture = ?,
+                aggression_tendency = ?, wrestle_tendency = ?, dirty_fighter_tendency = ?, laceration_resistance = ?, fight_picture = ?,
                 height_inches = ?, weight_lbs = ?, momentum = ?, is_hometown_fighter = ?, career_fights = ?,
                 injury = ?
             WHERE id = ?
@@ -641,15 +656,16 @@ public class FighterDatabase {
             pstmt.setInt(26, data.bodyKickTendency);
             pstmt.setInt(27, data.aggressionTendency);
             pstmt.setInt(28, data.wrestleTendency);
-            pstmt.setInt(29, data.lacerationResistance);
-            pstmt.setString(30, data.fightPicture);
-            pstmt.setInt(31, data.heightInches);
-            pstmt.setInt(32, data.weightLbs);
-            pstmt.setInt(33, data.momentum);
-            pstmt.setInt(34, data.isHometownFighter ? 1 : 0);
-            pstmt.setInt(35, data.careerFights);
-            pstmt.setString(36, data.injury);
-            pstmt.setInt(37, id);
+            pstmt.setInt(29, data.dirtyFighterTendency);
+            pstmt.setInt(30, data.lacerationResistance);
+            pstmt.setString(31, data.fightPicture);
+            pstmt.setInt(32, data.heightInches);
+            pstmt.setInt(33, data.weightLbs);
+            pstmt.setInt(34, data.momentum);
+            pstmt.setInt(35, data.isHometownFighter ? 1 : 0);
+            pstmt.setInt(36, data.careerFights);
+            pstmt.setString(37, data.injury);
+            pstmt.setInt(38, id);
 
 
             return pstmt.executeUpdate() > 0;
@@ -753,6 +769,7 @@ public class FighterDatabase {
                 rs.getInt("body_kick_tendency"),
                 rs.getInt("aggression_tendency"),
                 rs.getInt("wrestle_tendency"),
+                rs.getInt("dirty_fighter_tendency"),
                 0.0,  // controlTime - starts at 0
                 0     // oxygenDepleted - starts at 0
         );
@@ -786,6 +803,7 @@ public class FighterDatabase {
                 rs.getInt("body_kick_tendency"),
                 rs.getInt("aggression_tendency"),
                 rs.getInt("wrestle_tendency"),
+                rs.getInt("dirty_fighter_tendency"),
                 rs.getInt("laceration_resistance"),
                 rs.getString("fight_picture"),
                 rs.getInt("height_inches"),
@@ -807,7 +825,7 @@ public class FighterDatabase {
                 "Skip Master",
                 1, 1, 1, 100, 50, 50, 100, 50,
                 500, 250, 250, 250, 600, 60, 100, 100,
-                10, 10, 5, 5, 50, 100, 0.0, 0
+                10, 10, 5, 5, 50, 100, 0, 0.0, 0
         );
     }
 
@@ -819,7 +837,7 @@ public class FighterDatabase {
                 "Ground Dummy",
                 1, 1, 1, 50, 50, 50, 100, 50,
                 500, 250, 250, 250, 600, 60, 100, 100,
-                10, 10, 5, 5, 50, 50, 0.0, 0
+                10, 10, 5, 5, 50, 50, 0, 0.0, 0
         );
     }
 
@@ -838,7 +856,7 @@ public class FighterDatabase {
         public int health, bodyHealth, legHealth, armHealth;
         public int stamina, speed, strength, cardio;
         public int headPunchTendency, punchTendency, highKickTendency, bodyKickTendency;
-        public int aggressionTendency, wrestleTendency;
+        public int aggressionTendency, wrestleTendency, dirtyFighterTendency;
         public int lacerationResistance;
         public String fightPicture;
         public int heightInches, weightLbs;
@@ -852,7 +870,7 @@ public class FighterDatabase {
                            int health, int bodyHealth, int legHealth, int armHealth,
                            int stamina, int speed, int strength, int cardio,
                            int headPunchTendency, int punchTendency, int highKickTendency, int bodyKickTendency,
-                           int aggressionTendency, int wrestleTendency, int lacerationResistance, String fightPicture,
+                           int aggressionTendency, int wrestleTendency, int dirtyFighterTendency, int lacerationResistance, String fightPicture,
                            int heightInches, int weightLbs,
                            int momentum, boolean isHometownFighter, int careerFights,
                            String injury) {
@@ -879,6 +897,7 @@ public class FighterDatabase {
             this.bodyKickTendency = bodyKickTendency;
             this.aggressionTendency = aggressionTendency;
             this.wrestleTendency = wrestleTendency;
+            this.dirtyFighterTendency = dirtyFighterTendency;
             this.lacerationResistance = lacerationResistance;
             this.fightPicture = fightPicture;
             this.heightInches = heightInches;

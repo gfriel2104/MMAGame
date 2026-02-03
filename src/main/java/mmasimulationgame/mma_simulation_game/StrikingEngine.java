@@ -47,6 +47,12 @@ public class StrikingEngine {
     /** Regular rocked turns */
     private static final int ROCKED_TURNS = 5;
 
+    /** Eye poke effect duration (turns) */
+    private static final int EYE_POKE_TURNS = 6;
+
+    /** Eye poke skill/defense reduction */
+    private static final double EYE_POKE_DEBUFF = 0.75;
+
     // ========================================
     // CONSTANTS - Stamina & Fatigue
     // ========================================
@@ -188,6 +194,11 @@ public class StrikingEngine {
                 ? attacker.punchSkill * staminaModifier
                 : attacker.kickSkill * staminaModifier);
 
+        // Apply eye poke debuff to attacker's skills
+        if (attacker.eyePokeTurns > 0) {
+            attackSkill = (int) (attackSkill * EYE_POKE_DEBUFF);
+        }
+
         // Apply arm health modifiers
         double attackerArmFactor = calculateArmFactor(attacker.armHealth);
         double defenderArmFactor = calculateArmFactor(defender.armHealth);
@@ -195,6 +206,11 @@ public class StrikingEngine {
         int basePower = (int) ((attacker.strength * attackerArmFactor) * staminaModifier + attackSkill);
         int modifiedDefense = (int) (defender.defense * defenderArmFactor *
                 (defender.stamina < defender.cardio / TIRED_STAMINA_DIVISOR ? TIRED_SKILL_MODIFIER : 1.0));
+
+        // Apply eye poke debuff to defender's defense
+        if (defender.eyePokeTurns > 0) {
+            modifiedDefense = (int) (modifiedDefense * EYE_POKE_DEBUFF);
+        }
 
         // Apply rocked penalties
         if (attacker.rockedTurns > 0) {
@@ -420,22 +436,62 @@ public class StrikingEngine {
                 ? CRIT_MIN_DAMAGE + RandomNumber.randomInt(CRIT_DAMAGE_RANGE)
                 : (int) (basePower * (BASE_DAMAGE_MIN + RandomNumber.randomInt(BASE_DAMAGE_RANGE) / 100.0));
 
+        // Dirty fighter check for illegal groin kick (kick to body or leg)
+        // 0 = 0%, 1 = 2%, 2 = 4%, 3 = 6%, 4 = 8%, 5 = 10%
+        boolean illegalGroinKick = false;
+        if (!isPunch && !targetHead) {
+            int illegalChance = attacker.dirtyFighterTendency * 2;
+            if (illegalChance > 0 && RandomNumber.randomInt(100) < illegalChance) {
+                illegalGroinKick = true;
+            }
+        }
+
+        // Dirty fighter check for illegal eye poke (any strike to head)
+        // 0 = 0%, 1 = 2%, 2 = 4%, 3 = 6%, 4 = 8%, 5 = 10%
+        boolean illegalEyePoke = false;
+        if (targetHead) {
+            int illegalChance = attacker.dirtyFighterTendency * 2;
+            if (illegalChance > 0 && RandomNumber.randomInt(100) < illegalChance) {
+                illegalEyePoke = true;
+            }
+        }
+
         // Apply damage
         defender.health -= damage;
         if (!targetHead && isPunch) {
             defender.bodyHealth -= damage;
         }
         if (!targetHead && !isPunch) {
-            if (isLegKick) {
+            if (illegalGroinKick) {
+                // Illegal groin kick - damage goes to body, reduces speed
+                defender.bodyHealth -= damage;
+                defender.speed -= 5;
+                if (defender.speed < 0) defender.speed = 0;
+            } else if (isLegKick) {
                 defender.legHealth -= damage;
             } else {
                 defender.bodyHealth -= damage;
             }
         }
 
+        // Apply eye poke effect - 6 turn debuff
+        if (illegalEyePoke) {
+            defender.eyePokeTurns = EYE_POKE_TURNS;
+        }
+
         // Output strike message
-        String flavour = getStrikeMessage(isPunch, targetHead, isLegKick, crit);
-        output.accept(attacker.name + flavour + " on " + defender.name + " for " + damage + "!");
+        if (illegalEyePoke) {
+            output.accept(attacker.name + " pokes " + defender.name + " in the eye for " + damage + " damage! ILLEGAL STRIKE!");
+            output.accept(defender.name + " is blinded and struggling to see!");
+        } else if (illegalGroinKick) {
+            output.accept(attacker.name + " lands a GROIN KICK on " + defender.name + " for " + damage + " damage! ILLEGAL STRIKE!");
+        } else {
+            String flavour = getStrikeMessage(isPunch, targetHead, isLegKick, crit);
+            output.accept(attacker.name + flavour + " on " + defender.name + " for " + damage + "!");
+        }
+        if (illegalEyePoke || illegalGroinKick) {
+            Referee.checkFoulVision(attacker);
+        }
 
         // Stamina costs
         if (crit) {
@@ -510,6 +566,13 @@ public class StrikingEngine {
             fighter.rockedTurns--;
             if (fighter.rockedTurns == 0) {
                 output.accept(fighter.name + " " + new Messages.RecoveredMessages().getRandomMessage());
+            }
+        }
+        // Update eye poke status
+        if (fighter.eyePokeTurns > 0) {
+            fighter.eyePokeTurns--;
+            if (fighter.eyePokeTurns == 0) {
+                output.accept(fighter.name + "'s vision has cleared!");
             }
         }
     }

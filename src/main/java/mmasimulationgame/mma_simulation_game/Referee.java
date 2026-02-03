@@ -1,5 +1,8 @@
 package mmasimulationgame.mma_simulation_game;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import static mmasimulationgame.mma_simulation_game.Main.output;
 
 /**
@@ -37,6 +40,9 @@ public class Referee {
     /** Maximum cut sensitivity value (100 = most lenient) */
     private static final double MAX_CUT_SENSITIVITY = 100.0;
 
+    /** Escalation factor per warning issued (added to strictness for deduction chance) */
+    private static final int FOUL_ESCALATION_PER_WARNING = 15;
+
     // ========================================
     // INSTANCE FIELDS
     // ========================================
@@ -54,6 +60,29 @@ public class Referee {
      * High = lenient (allows more cut damage)
      */
     public int cutSensitivity;
+
+    /**
+     * Vision (1-100).
+     * Low = poor vision (less likely to spot fouls)
+     * High = sharp-eyed (more likely to catch fouls)
+     */
+    public int vision;
+
+    /**
+     * Strictness (1-100).
+     * Low = lenient (warnings, lets fouls slide)
+     * High = strict (quick to penalize fouls)
+     */
+    public int strictness;
+
+    /** Number of fouls spotted per fighter (persists across rounds) */
+    private Map<Fighter, Integer> foulsSeen = new HashMap<>();
+
+    /** Number of warnings issued per fighter (persists across rounds) */
+    private Map<Fighter, Integer> warningsIssued = new HashMap<>();
+
+    /** Point deductions accumulated for the current round per fighter (reset each round) */
+    private Map<Fighter, Integer> pointDeductions = new HashMap<>();
 
     // ========================================
     // STATIC FIELDS (Current Fight State)
@@ -75,9 +104,11 @@ public class Referee {
      * @param breakSensitivity Break sensitivity (1-100)
      * @param cutSensitivity Cut sensitivity (1-100)
      */
-    public Referee(int breakSensitivity, int cutSensitivity) {
+    public Referee(int breakSensitivity, int cutSensitivity, int vision, int strictness) {
         this.breakSensitivity = breakSensitivity;
         this.cutSensitivity = cutSensitivity;
+        this.vision = vision;
+        this.strictness = strictness;
     }
 
     // ========================================
@@ -93,14 +124,16 @@ public class Referee {
      * @param breakSensitivity Break sensitivity (1-100)
      * @param cutSensitivity Cut sensitivity (1-100)
      */
-    public static void initialize(int breakSensitivity, int cutSensitivity) {
-        currentReferee = new Referee(breakSensitivity, cutSensitivity);
+    public static void initialize(int breakSensitivity, int cutSensitivity, int vision, int strictness) {
+        currentReferee = new Referee(breakSensitivity, cutSensitivity, vision, strictness);
         lastActivityTime = 0.0;
 
         output.accept(
                 "Referee assigned - Break Sensitivity: " + breakSensitivity +
                         ", Cut Sensitivity: " + cutSensitivity +
-                        " (stops at " + getCutStoppageThreshold() + " cuts)"
+                        " (stops at " + getCutStoppageThreshold() + " cuts)" +
+                        ", Vision: " + vision +
+                        ", Strictness: " + strictness
         );
     }
 
@@ -179,6 +212,97 @@ public class Referee {
     }
 
     // ========================================
+    // FOUL DETECTION
+    // ========================================
+
+    /**
+     * Checks whether the referee spots a foul based on their vision.
+     * If the foul is spotted, the referee takes action based on their strictness.
+     *
+     * Rolls against the referee's vision attribute:
+     * - Roll < vision → referee saw the foul → handleFoul() decides action
+     * - Roll >= vision → referee missed the foul
+     *
+     * Examples:
+     * - Vision 1: 1% chance to spot fouls (nearly blind)
+     * - Vision 50: 50% chance to spot fouls (average)
+     * - Vision 100: 100% chance to spot fouls (eagle-eyed)
+     *
+     * @param offender The fighter who committed the foul
+     * @return true if the referee saw the foul, false if they missed it
+     */
+    public static boolean checkFoulVision(Fighter offender) {
+        if (currentReferee == null) return true;
+
+        int roll = RandomNumber.randomInt(100);
+        if (roll < currentReferee.vision) {
+            output.accept("The referee saw the foul!");
+            currentReferee.incrementFoulsSeen(offender);
+            currentReferee.handleFoul(offender);
+            return true;
+        } else {
+            output.accept("The referee didn't see the foul!");
+            return false;
+        }
+    }
+
+    /**
+     * Determines the referee's response to a spotted foul.
+     *
+     * First offence is always a warning. Subsequent fouls use strictness
+     * plus escalation (warningsIssued * 15) to determine if a point is deducted.
+     *
+     * @param offender The fighter who committed the foul
+     */
+    private void handleFoul(Fighter offender) {
+        int fouls = foulsSeen.getOrDefault(offender, 0);
+        int warnings = warningsIssued.getOrDefault(offender, 0);
+
+        if (fouls <= 1) {
+            // First offence — always warn
+            warningsIssued.merge(offender, 1, Integer::sum);
+            output.accept("The referee warns " + offender.name + " for the foul!");
+        } else {
+            // 2nd+ offence — strictness + escalation determines action
+            int deductionChance = Math.min(100, strictness + (warnings * FOUL_ESCALATION_PER_WARNING));
+            if (RandomNumber.randomInt(100) < deductionChance) {
+                pointDeductions.merge(offender, 1, Integer::sum);
+                output.accept("The referee deducts a point from " + offender.name + "!");
+            } else {
+                warningsIssued.merge(offender, 1, Integer::sum);
+                output.accept("The referee warns " + offender.name + " for the foul!");
+            }
+        }
+    }
+
+    /**
+     * Increments the foul count for a fighter.
+     */
+    private void incrementFoulsSeen(Fighter fighter) {
+        foulsSeen.merge(fighter, 1, Integer::sum);
+    }
+
+    /**
+     * Gets the number of point deductions for a fighter in the current round.
+     *
+     * @param fighter The fighter to check
+     * @return Number of point deductions this round
+     */
+    public static int getPointDeductions(Fighter fighter) {
+        if (currentReferee == null) return 0;
+        return currentReferee.pointDeductions.getOrDefault(fighter, 0);
+    }
+
+    /**
+     * Resets point deductions for the current round.
+     * Called at the end of each round after deductions have been applied to scorecards.
+     */
+    public static void resetRoundDeductions() {
+        if (currentReferee == null) return;
+        currentReferee.pointDeductions.clear();
+    }
+
+    // ========================================
     // CUT STOPPAGE
     // ========================================
 
@@ -244,6 +368,26 @@ public class Referee {
     public static int getCutSensitivity() {
         if (currentReferee == null) return 50;
         return currentReferee.cutSensitivity;
+    }
+
+    /**
+     * Gets the current referee's vision.
+     *
+     * @return Vision (1-100), or 50 if no referee assigned
+     */
+    public static int getVision() {
+        if (currentReferee == null) return 50;
+        return currentReferee.vision;
+    }
+
+    /**
+     * Gets the current referee's strictness.
+     *
+     * @return Strictness (1-100), or 50 if no referee assigned
+     */
+    public static int getStrictness() {
+        if (currentReferee == null) return 50;
+        return currentReferee.strictness;
     }
 
     /**
